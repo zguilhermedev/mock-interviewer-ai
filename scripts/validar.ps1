@@ -1,0 +1,85 @@
+<#
+  Valida a stack no Docker e grava tudo em data\validacao.log (o Claude lê esse arquivo).
+
+  Uso, na pasta do projeto:
+    powershell -ExecutionPolicy Bypass -File scripts\validar.ps1
+    powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E   # também faz uma entrevista curta (precisa da ANTHROPIC_API_KEY, custa uns US$ 0,05)
+#>
+param([switch]$E2E)
+
+$ErrorActionPreference = "Continue"
+Set-Location (Split-Path $PSScriptRoot -Parent)
+New-Item -ItemType Directory -Force data | Out-Null
+$log = Join-Path (Get-Location) "data\validacao.log"
+"== validação $(Get-Date -Format s)" | Out-File $log -Encoding utf8
+
+function Escreve([string]$texto) {
+    Write-Host $texto
+    $texto | Out-File $log -Append -Encoding utf8
+}
+
+function Etapa([string]$titulo, [scriptblock]$comando) {
+    Write-Host ""
+    Write-Host "== $titulo" -ForegroundColor Cyan
+    "`n== $titulo" | Out-File $log -Append -Encoding utf8
+    & $comando 2>&1 | ForEach-Object { Escreve "$_" }
+}
+
+function Api([string]$metodo, [string]$caminho, $corpo = $null) {
+    $params = @{ Method = $metodo; Uri = "http://localhost:8000$caminho"; TimeoutSec = 180 }
+    if ($corpo) { $params.Body = ($corpo | ConvertTo-Json); $params.ContentType = "application/json" }
+    Invoke-RestMethod @params
+}
+
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+    Escreve ".env criado a partir do .env.example (sem chaves). Cole a ANTHROPIC_API_KEY nele."
+}
+
+Etapa "Docker" { docker version --format "cliente {{.Client.Version}}, servidor {{.Server.Version}}" }
+Etapa "Build e subida" { docker compose --progress plain up -d --build }
+
+Etapa "Saúde da API" {
+    $saude = $null
+    for ($i = 0; $i -lt 60 -and -not $saude; $i++) {
+        try { $saude = Api GET "/api/saude" } catch { Start-Sleep -Seconds 2 }
+    }
+    if ($saude) { $saude | ConvertTo-Json -Depth 5 } else { "A API não respondeu em 2 minutos." }
+}
+
+Etapa "Importação do bot-interviewer" { docker compose run --rm api python -m app.importer.run }
+Etapa "Perfil importado" { try { Api GET "/api/perfil" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }
+Etapa "Gasto do mês" { try { Api GET "/api/uso/mes" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }
+Etapa "Testes unitários no contêiner" {
+    docker compose run --rm --no-deps api sh -c "pip install -q pytest >/dev/null 2>&1; python -m pytest -q"
+}
+
+if ($E2E) {
+    Etapa "Entrevista de ponta a ponta (RH, 2 temas)" {
+        try {
+            $r = Api POST "/api/sessoes" @{ etapa = "rh"; max_temas = 2 }
+            $id = $r.sessao_id
+            "sessão $id"
+            $r.mensagens | ForEach-Object { "$($_.papel): $($_.texto)" }
+            $respostas = @(
+                "Sure. I'm a backend engineer with about six years of experience, mostly with Java and Spring in fintech.",
+                "I worked on a payments service where I reduced the latency of the main endpoint by caching card data."
+            )
+            foreach ($texto in $respostas) {
+                "candidato: $texto"
+                $r = Api POST "/api/sessoes/$id/respostas" @{ texto = $texto }
+                $r.mensagens | ForEach-Object { "$($_.papel): $($_.texto)" }
+                if ($r.encerrada) { break }
+            }
+            if (-not $r.encerrada) { $r = Api POST "/api/sessoes/$id/encerrar"; $r.mensagens | ForEach-Object { "$($_.papel): $($_.texto)" } }
+            "encerrada: $($r.encerrada)"
+            ($r.avaliacao_md -split "`n" | Select-Object -First 12) -join "`n"
+            $d = Api GET "/api/sessoes/$id"
+            "turnos salvos: $($d.turnos.Count); respostas com análise: $(($d.turnos | Where-Object { $_.analise }).Count); veredito: $($d.veredito); nota: $($d.nota_geral)"
+            Api GET "/api/uso/mes" | ConvertTo-Json
+        } catch { "Erro: $($_.Exception.Message) $($_.ErrorDetails.Message)" }
+    }
+}
+
+Etapa "Últimas linhas do log da API" { docker compose logs --tail 120 api }
+Escreve "`n== fim. Resultado completo em data\validacao.log"
