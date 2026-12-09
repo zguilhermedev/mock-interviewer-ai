@@ -1,0 +1,161 @@
+"""Casos de uso da entrevista: começar, responder, encerrar. Faz a ponte entre a API, o grafo e o banco."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+from typing import Any
+
+from langgraph.types import Command
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
+
+from app.budget.guard import can_start_session, persona_model
+from app.config import Settings
+from app.interview.analysis import AnalysisRunner
+from app.interview.graph import is_end_command
+from app.interview.report import parse_header
+from app.llm import BudgetExceededError
+from app.models import Avaliacao, Perfil, Processo, Sessao, Turno
+from app.usage import UsageRecorder
+
+log = logging.getLogger(__name__)
+PERSONA_POR_ETAPA = {"rh": "emma", "tecnica": "david", "final": "david"}
+MAX_CONTEXTO = 14_000
+
+
+class SessionNotFoundError(LookupError):
+    pass
+
+
+class SessionClosedError(RuntimeError):
+    pass
+
+
+@dataclass
+class TurnResult:
+    sessao_id: int
+    mensagens: list[dict[str, str]] = field(default_factory=list)
+    encerrada: bool = False
+    avaliacao_md: str | None = None
+
+
+def build_context(perfil: Perfil | None, processo: Processo | None) -> str:
+    partes = []
+    if perfil is not None:
+        partes.append(f"CANDIDATE PROFILE (Portuguese notes from the candidate's own prep):\n{perfil.perfil_md}")
+    else:
+        partes.append("CANDIDATE PROFILE: not imported yet. Ask general questions for the target role.")
+    if processo is not None:
+        cab = " · ".join(x for x in (processo.empresa, processo.cargo, processo.nivel) if x)
+        partes.append(f"HIRING PROCESS: {cab}\nJOB DESCRIPTION:\n{processo.jd or '(none)'}")
+    return "\n\n".join(partes)[:MAX_CONTEXTO]
+
+
+class InterviewService:
+    def __init__(self, graph: Any, sm: async_sessionmaker[AsyncSession], usage: UsageRecorder,
+                 analysis: AnalysisRunner, settings: Settings) -> None:
+        self._graph = graph
+        self._sm = sm
+        self._usage = usage
+        self._analysis = analysis
+        self._s = settings
+
+    @staticmethod
+    def _config(sessao: Sessao) -> dict:
+        return {"configurable": {"thread_id": sessao.thread_id}, "metadata": {"sessao_id": sessao.id}}
+
+    async def start(self, etapa: str, processo_id: int | None = None, max_temas: int = 5) -> TurnResult:
+        status = await self._usage.status()
+        if not can_start_session(status):
+            raise BudgetExceededError(
+                f"Teto mensal atingido (US$ {status.spent:.2f} de US$ {status.limit:.2f}). Novas sessões voltam "
+                f"no próximo mês ou com MONTHLY_BUDGET_USD maior.")
+        async with self._sm() as db:
+            perfil = await db.scalar(select(Perfil).order_by(Perfil.id).limit(1))
+            processo = await db.get(Processo, processo_id) if processo_id else None
+            sessao = Sessao(tipo="entrevista", etapa=etapa, persona=PERSONA_POR_ETAPA[etapa], processo_id=processo_id,
+                            thread_id=uuid.uuid4().hex,
+                            modelo_persona=persona_model(status, self._s.model_persona, self._s.model_rapido))
+            db.add(sessao)
+            await db.commit()
+            estado = {
+                "sessao_id": sessao.id, "etapa": etapa, "persona": sessao.persona,
+                "nome": perfil.nome if perfil else "there",
+                "cargo_alvo": (processo.cargo if processo and processo.cargo else (perfil.cargo_alvo if perfil else ""))
+                or "",
+                "nivel_alvo": (processo.nivel if processo and processo.nivel else (perfil.nivel_alvo if perfil else ""))
+                or "",
+                "contexto": build_context(perfil, processo), "max_temas": max_temas, "mensagens": [],
+            }
+        try:
+            await self._graph.ainvoke(estado, self._config(sessao))
+        except Exception:
+            await self._mark(sessao.id, "erro")
+            raise
+        return await self._sync(sessao.id)
+
+    async def answer(self, sessao_id: int, texto: str) -> TurnResult:
+        turno_id: int | None = None
+        async with self._sm() as db:
+            sessao = await db.get(Sessao, sessao_id)
+            if sessao is None:
+                raise SessionNotFoundError(sessao_id)
+            if sessao.status != "ativa":
+                raise SessionClosedError(f"Sessão {sessao_id} está {sessao.status}.")
+            if not is_end_command(texto):
+                ordem = await db.scalar(select(func.count()).select_from(Turno).where(Turno.sessao_id == sessao_id))
+                pergunta = await db.scalar(
+                    select(Turno.texto).where(Turno.sessao_id == sessao_id, Turno.falante == "entrevistador")
+                    .order_by(Turno.ordem.desc()).limit(1))
+                turno = Turno(sessao_id=sessao_id, ordem=int(ordem or 0), falante="candidato", texto=texto.strip())
+                db.add(turno)
+                await db.commit()
+                turno_id = turno.id
+                estado = await self._graph.aget_state(self._config(sessao))
+                self._analysis.schedule(sessao_id=sessao_id, turno_id=turno.id, pergunta=pergunta or "",
+                                        resposta=turno.texto, nivel_alvo=estado.values.get("nivel_alvo", ""))
+        try:
+            await self._graph.ainvoke(Command(resume=texto), self._config(sessao))
+        except Exception:
+            # Na fase 0 uma falha no meio do grafo encerra a sessão com status "erro"; a próxima começa limpa.
+            log.exception("Falha no grafo da sessão %s (turno %s)", sessao_id, turno_id)
+            await self._mark(sessao_id, "erro")
+            raise
+        return await self._sync(sessao_id)
+
+    async def end(self, sessao_id: int) -> TurnResult:
+        return await self.answer(sessao_id, "end interview")
+
+    async def _sync(self, sessao_id: int) -> TurnResult:
+        """Grava no banco as falas novas do grafo e, se o grafo terminou, a avaliação."""
+        async with self._sm() as db:
+            sessao = await db.get(Sessao, sessao_id)
+            assert sessao is not None
+            snap = await self._graph.aget_state(self._config(sessao))
+            mensagens: list[dict[str, str]] = snap.values.get("mensagens", [])
+            gravadas = int(await db.scalar(
+                select(func.count()).select_from(Turno).where(Turno.sessao_id == sessao_id)) or 0)
+            novas = mensagens[gravadas:]
+            for i, m in enumerate(novas):
+                db.add(Turno(sessao_id=sessao_id, ordem=gravadas + i, falante=m["papel"], texto=m["texto"]))
+            resultado = TurnResult(sessao_id=sessao_id, mensagens=novas)
+            if not snap.next:  # grafo chegou ao fim
+                md = snap.values.get("avaliacao_md") or ""
+                cab = parse_header(md)
+                db.add(Avaliacao(sessao_id=sessao_id, veredito=cab.veredito, nota_geral=cab.nota_geral,
+                                 nivel_demonstrado=cab.nivel_demonstrado, relatorio_md=md))
+                sessao.status = "encerrada"
+                sessao.encerrada_em = datetime.now(UTC)
+                resultado.encerrada, resultado.avaliacao_md = True, md
+            await db.commit()
+        return resultado
+
+    async def _mark(self, sessao_id: int, status: str) -> None:
+        async with self._sm() as db:
+            sessao = await db.get(Sessao, sessao_id)
+            if sessao is not None:
+                sessao.status = status
+                await db.commit()

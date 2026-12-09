@@ -1,0 +1,63 @@
+# Configuração
+
+Tudo vem do `.env` (copie de `.env.example`). Comentários sempre em linha própria.
+
+## Chaves de API
+
+| Variável | Fase | Onde criar | Observação |
+| --- | --- | --- | --- |
+| `ANTHROPIC_API_KEY` | 0 | console.anthropic.com → API Keys | Defina também um limite mensal de gasto no console, como segunda trava. |
+| `DEEPGRAM_API_KEY` | 1 | console.deepgram.com | Conta nova ganha US$ 200 de crédito que não expira. |
+| `DEEPINFRA_API_KEY` | 1 | deepinfra.com → Dashboard → API Keys | Kokoro na nuvem, mesmo modelo do Kokoro local. |
+| `GROQ_API_KEY` | 1, opcional | console.groq.com | Segunda opção de STT na nuvem, mais barata e com fala menos literal. |
+| `LANGSMITH_API_KEY` | 0, opcional | smith.langchain.com → Settings → API Keys | Depois de colar, mude `LANGSMITH_TRACING=true`. |
+
+## Voz
+
+| Variável | Padrão | O que faz |
+| --- | --- | --- |
+| `STT_PROVIDER` | `deepgram` | Primeiro STT a tentar: `deepgram`, `groq` ou `local`. Os outros com credencial ficam de reserva. |
+| `TTS_PROVIDER` | `deepinfra` | Primeiro TTS a tentar: `deepinfra` ou `local`. |
+| `KOKORO_BASE_URL` | `http://host.docker.internal:8880/v1` | Kokoro-FastAPI local. Use `http://kokoro:8880/v1` se subir o perfil `voz-local`. |
+| `WHISPER_SERVER_URL` | `http://host.docker.internal:8080` | whisper-server nativo no Windows. |
+| `VOZ_EMMA`, `VOZ_DAVID`, `VOZ_SARAH` | `af_heart`, `am_michael`, `af_sarah` | Vozes do Kokoro por persona. |
+| `VOZ_VELOCIDADE` | `0.9` | Um pouco mais lento que o normal, como nas skills. |
+
+Se o provedor escolhido falhar, o app tenta o próximo. No aviso de orçamento (80%), o local passa à frente.
+
+### Voz local na RX 580 (opcional)
+
+**Kokoro:** se você já roda o Kokoro-FastAPI na porta 8880, nada a fazer. Para subir junto com o app: `docker compose --profile voz-local up` e `KOKORO_BASE_URL=http://kokoro:8880/v1`.
+
+**whisper-server:** roda fora do Docker, porque o Docker no Windows não dá acesso confiável à GPU AMD.
+
+1. Compile o whisper.cpp com Vulkan (precisa do Vulkan SDK e do CMake):
+   ```powershell
+   git clone https://github.com/ggml-org/whisper.cpp
+   cd whisper.cpp
+   cmake -B build -DGGML_VULKAN=1 -DGGML_AVX512=OFF
+   cmake --build build --config Release
+   ```
+2. Baixe um modelo em inglês: `models\download-ggml-model.cmd medium.en` (ou `small.en`, mais rápido).
+3. Suba o servidor:
+   ```powershell
+   build\bin\Release\whisper-server.exe -m models\ggml-medium.en.bin --host 0.0.0.0 --port 8080
+   ```
+4. Teste com `docker compose run --rm api python -m app.voice.check`.
+
+## Modelos e orçamento
+
+| Variável | Padrão | O que faz |
+| --- | --- | --- |
+| `MODEL_PERSONA` | `claude-sonnet-5-5` | Emma e David. No aviso de orçamento, passa para `MODEL_RAPIDO`. |
+| `MODEL_AVALIACAO` | `claude-sonnet-5-5` | Plano da entrevista e avaliação final. |
+| `MODEL_RAPIDO` | `claude-haiku-5-5` | Análise de cada resposta e decisão de follow-up. |
+| `MONTHLY_BUDGET_USD` | `10` | Teto mensal, somando LLM e voz. |
+| `BUDGET_WARN_FRACTION` | `0.8` | A partir desta fração do teto, o app economiza. |
+| `TIMEZONE` | `America/Fortaleza` | Fuso usado para saber quando o mês vira. |
+
+Todo modelo usado precisa ter preço em `config/precos.yaml`; sem preço, o custo não é contado e o log avisa.
+
+## Importação
+
+`BOT_INTERVIEWER_DIR` aponta para a pasta do bot-interviewer, relativa ao `docker-compose.yml` (padrão `../../bot-interviewer`). O importador lê `perfil/perfil.md`, os currículos, `processos/*/processo.md` e `flashcards/baralho.json`. Pode rodar de novo: atualiza em vez de duplicar.

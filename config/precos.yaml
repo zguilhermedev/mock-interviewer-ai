@@ -1,0 +1,35 @@
+# Preços usados pelo controle de orçamento (US$). Conferidos em 9 de dezembro de 2026.
+# Ao mudar um preço aqui, o custo das próximas chamadas já sai certo. Ver docs/custos.md.
+
+llm:  # por milhão de tokens
+  # https://platform.claude.com/docs/en/about-claude/pricing
+  claude-sonnet-5-5:
+    input: 2.00
+    output: 10.00
+    cache_read: 0.10
+    cache_write: 2.50   # escrita de cache de 5 min = 1,25x a entrada (confirmar se mudar)
+  claude-haiku-5-5:     # prompts até 100 mil tokens (acima disso o preço sobe; o app não chega lá)
+    input: 0.10
+    output: 0.50
+    cache_read: 0.01
+    cache_write: 0.125
+  claude-opus-5-5:
+    input: 4.00
+    output: 20.00
+    cache_read: 0.20
+    cache_write: 5.00
+
+stt:
+  deepgram-nova-3:               # https://deepgram.com/pricing (preço promocional; o normal é 0.0077)
+    por_minuto: 0.0048
+  groq-whisper-large-v3-turbo:   # https://console.groq.com/docs/model/whisper-large-v3-turbo
+    por_hora: 0.04
+    minimo_segundos: 10          # a Groq cobra no mínimo 10 s por pedido
+  local:                         # whisper.cpp na RX 580
+    por_minuto: 0
+
+tts:
+  deepinfra-kokoro:              # https://deepinfra.com/hexgrad/Kokoro-82M/api
+    por_milhao_caracteres: 0.99
+  local:                         # Kokoro-FastAPI no PC
+    por_milhao_caracteres: 0

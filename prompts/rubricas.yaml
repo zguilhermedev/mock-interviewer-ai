@@ -1,0 +1,33 @@
+# Rubrica padrão, usada quando a entrevista não tem processo seletivo com rubrica própria.
+# Mesma rubrica da skill mock-entrevista.
+
+escala: "1 = muito abaixo do nível-alvo, 2 = abaixo, 3 = atende, 4 = acima, 5 = referência"
+
+barra:
+  aprovado: "média >= 3,5 e nenhum critério <= 2"
+  aprovado_com_ressalvas: "média entre 3,0 e 3,4, ou um critério igual a 2"
+  reprovado: "média < 3,0, algum critério igual a 1 ou red flag grave"
+
+etapas:
+  rh:
+    - {criterio: "Comunicação e clareza", peso: 1}
+    - {criterio: "Exemplos concretos (STAR)", peso: 1}
+    - {criterio: "Motivação e alinhamento com a vaga", peso: 1}
+    - {criterio: "Autoconhecimento e trajetória coerente", peso: 1}
+    - {criterio: "Profissionalismo e expectativas", peso: 1}
+    - {criterio: "Inglês", peso: 1}
+  tecnica:
+    - {criterio: "Fundamentos da stack", peso: 1}
+    - {criterio: "Profundidade e trade-offs", peso: 1}
+    - {criterio: "Experiência real (papel próprio, exemplos concretos)", peso: 1}
+    - {criterio: "Resolução de problemas e debugging", peso: 1}
+    - {criterio: "Comunicação técnica", peso: 1}
+    - {criterio: "Inglês técnico", peso: 1}
+  final:
+    - {criterio: "Impacto e ownership", peso: 1}
+    - {criterio: "Tomada de decisão", peso: 1}
+    - {criterio: "Colaboração e conflito", peso: 1}
+    - {criterio: "Liderança e influência (peso 2 para Sênior ou acima)", peso: 1}
+    - {criterio: "Visão de produto e negócio", peso: 1}
+    - {criterio: "Motivação e fit", peso: 1}
+    - {criterio: "Qualidade das perguntas ao entrevistador", peso: 1}

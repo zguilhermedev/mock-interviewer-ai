@@ -1,0 +1,48 @@
+# Uso: docker compose up --build   (app em http://localhost:8000)
+# Voz local opcional: docker compose --profile voz-local up --build  (sobe o Kokoro junto)
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: tutor
+      POSTGRES_PASSWORD: tutor
+      POSTGRES_DB: tutor
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U tutor -d tutor"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file: .env
+    environment:
+      DATABASE_URL: postgresql+psycopg://tutor:tutor@db:5432/tutor
+      KOKORO_BASE_URL: ${KOKORO_BASE_URL:-http://host.docker.internal:8880/v1}
+      WHISPER_SERVER_URL: ${WHISPER_SERVER_URL:-http://host.docker.internal:8080}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./data:/app/data
+      - ${BOT_INTERVIEWER_DIR:-../../bot-interviewer}:/dados/bot-interviewer:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+
+  kokoro:
+    image: ghcr.io/remsky/kokoro-fastapi-cpu:latest
+    profiles: ["voz-local"]
+    ports:
+      - "127.0.0.1:8880:8880"
+
+volumes:
+  pgdata:

@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mock Interviewer AI · fase 0</title>
+<style>
+  :root { --bg:#f7f7f5; --card:#fff; --ink:#1f1f1d; --quiet:#6b6b66; --line:#e3e2dc; --accent:#2f6fde; --warn:#b26a00; --bad:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width: 820px; margin: 0 auto; padding: 24px 16px 120px; }
+  header { display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap; }
+  h1 { font-size: 20px; margin: 0; }
+  .quiet { color: var(--quiet); font-size: 13px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-top:16px; }
+  .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  select, button, textarea { font: inherit; }
+  select, textarea { border:1px solid var(--line); border-radius:8px; padding:8px 10px; background:#fff; }
+  button { border:1px solid var(--accent); background:var(--accent); color:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.secondary { background:#fff; color:var(--accent); }
+  button:disabled { opacity:.5; cursor:default; }
+  #log { display:flex; flex-direction:column; gap:10px; }
+  .msg { padding:10px 12px; border-radius:10px; max-width: 88%; white-space: pre-wrap; }
+  .entrevistador { background:#eef3fc; align-self:flex-start; }
+  .candidato { background:#f1f0eb; align-self:flex-end; }
+  .who { font-size:12px; color:var(--quiet); margin-bottom:2px; }
+  #composer { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); }
+  #composer .inner { max-width:820px; margin:0 auto; padding:12px 16px; display:flex; gap:8px; }
+  #composer textarea { flex:1; min-height:52px; max-height:180px; resize:vertical; }
+  #avaliacao { white-space: pre-wrap; }
+  .budget-aviso { color: var(--warn); } .budget-bloqueado { color: var(--bad); }
+  .spinner { display:none; } .busy .spinner { display:inline; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Mock Interviewer AI</h1>
+    <span id="budget" class="quiet">gasto do mês: …</span>
+  </header>
+  <p class="quiet">Fase 0: entrevista por texto, para validar o fluxo. A voz entra na fase 1.
+    Digite "end interview" ou use o botão para encerrar e receber a avaliação.</p>
+
+  <section class="card" id="setup">
+    <div class="row">
+      <label for="etapa">Etapa</label>
+      <select id="etapa">
+        <option value="rh">RH, com a Emma</option>
+        <option value="tecnica">Técnica, com o David</option>
+        <option value="final">Final, com o David (manager)</option>
+      </select>
+      <label for="temas">Temas</label>
+      <select id="temas"><option>3</option><option selected>5</option><option>7</option></select>
+      <button id="start">Começar</button>
+      <span class="spinner quiet">preparando a entrevista…</span>
+    </div>
+    <p id="perfil" class="quiet"></p>
+  </section>
+
+  <section class="card" id="chat" hidden>
+    <div id="log"></div>
+    <p class="spinner quiet" id="thinking">…</p>
+  </section>
+
+  <section class="card" id="resultado" hidden>
+    <h2 style="font-size:17px;margin-top:0">Avaliação</h2>
+    <div id="avaliacao"></div>
+  </section>
+</main>
+
+<div id="composer" hidden>
+  <div class="inner">
+    <textarea id="texto" placeholder="Sua resposta, em inglês (Ctrl+Enter envia)"></textarea>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <button id="send">Enviar</button>
+      <button id="end" class="secondary">Encerrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let sessaoId = null;
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts });
+  const corpo = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(corpo.detail || `Erro ${r.status}`);
+  return corpo;
+}
+
+function addMsg(papel, texto) {
+  const div = document.createElement("div");
+  div.className = `msg ${papel}`;
+  const who = document.createElement("div");
+  who.className = "who";
+  who.textContent = papel === "entrevistador" ? "Entrevistador" : "Você";
+  div.append(who, document.createTextNode(texto));
+  $("log").append(div);
+  div.scrollIntoView({ behavior: "smooth", block: "end" });
+}
+
+function busy(el, on) { el.classList.toggle("busy", on); }
+
+async function refreshBudget() {
+  try {
+    const u = await api("/api/uso/mes");
+    const el = $("budget");
+    el.textContent = `gasto do mês: US$ ${u.gasto_usd.toFixed(2)} de ${u.limite_usd.toFixed(2)}`;
+    el.className = `quiet budget-${u.nivel}`;
+  } catch { /* banco ainda subindo */ }
+}
+
+function render(res) {
+  res.mensagens.forEach((m) => addMsg(m.papel, m.texto));
+  if (res.encerrada) {
+    $("composer").hidden = true;
+    $("resultado").hidden = false;
+    $("avaliacao").textContent = res.avaliacao_md || "(sem avaliação)";
+    $("resultado").scrollIntoView({ behavior: "smooth" });
+  }
+  refreshBudget();
+}
+
+$("start").onclick = async () => {
+  busy($("setup"), true); $("start").disabled = true;
+  try {
+    const res = await api("/api/sessoes", { method: "POST",
+      body: JSON.stringify({ etapa: $("etapa").value, max_temas: Number($("temas").value) }) });
+    sessaoId = res.sessao_id;
+    $("chat").hidden = false; $("composer").hidden = false; $("log").innerHTML = "";
+    render(res);
+    $("texto").focus();
+  } catch (e) { alertBox(e.message); $("start").disabled = false; }
+  busy($("setup"), false);
+};
+
+async function enviar(texto) {
+  if (!sessaoId || !texto.trim()) return;
+  $("send").disabled = $("end").disabled = true; busy($("chat"), true);
+  if (texto.trim().toLowerCase() !== "end interview") addMsg("candidato", texto.trim());
+  $("texto").value = "";
+  try {
+    const path = texto === "__encerrar__" ? `/api/sessoes/${sessaoId}/encerrar` : `/api/sessoes/${sessaoId}/respostas`;
+    const opts = texto === "__encerrar__" ? { method: "POST" } : { method: "POST", body: JSON.stringify({ texto }) };
+    render(await api(path, opts));
+  } catch (e) { alertBox(e.message); }
+  $("send").disabled = $("end").disabled = false; busy($("chat"), false);
+}
+
+function alertBox(msg) {
+  const p = document.createElement("p");
+  p.style.color = "var(--bad)"; p.textContent = msg;
+  ($("chat").hidden ? $("setup") : $("log")).append(p);
+}
+
+$("send").onclick = () => enviar($("texto").value);
+$("end").onclick = () => enviar("__encerrar__");
+$("texto").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.ctrlKey) enviar($("texto").value); });
+
+(async () => {
+  refreshBudget();
+  try {
+    const p = await api("/api/perfil");
+    $("perfil").textContent = `Perfil: ${p.nome} · ${p.cargo_alvo || "cargo não definido"} · ${p.nivel_alvo || ""}`;
+  } catch (e) { $("perfil").textContent = e.message; }
+})();
+</script>
+</body>
+</html>
