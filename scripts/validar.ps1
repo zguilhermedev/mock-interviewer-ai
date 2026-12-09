@@ -3,7 +3,7 @@
 
   Uso, na pasta do projeto:
     powershell -ExecutionPolicy Bypass -File scripts\validar.ps1
-    powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E   # também faz uma entrevista curta (precisa da ANTHROPIC_API_KEY, custa uns US$ 0,05)
+    powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E   # também faz uma entrevista curta (precisa da OPENAI_API_KEY, custa uns US$ 0,10)
 #>
 param([switch]$E2E)
 
@@ -33,7 +33,7 @@ function Api([string]$metodo, [string]$caminho, $corpo = $null) {
 
 if (-not (Test-Path .env)) {
     Copy-Item .env.example .env
-    Escreve ".env criado a partir do .env.example (sem chaves). Cole a ANTHROPIC_API_KEY nele."
+    Escreve ".env criado a partir do .env.example (sem chaves). Cole a OPENAI_API_KEY nele."
 }
 
 Etapa "Docker" { docker version --format "cliente {{.Client.Version}}, servidor {{.Server.Version}}" }

@@ -2,6 +2,23 @@
 # Ao mudar um preço aqui, o custo das próximas chamadas já sai certo. Ver docs/custos.md.
 
 llm:  # por milhão de tokens
+  # OpenAI, preço Standard (https://developers.openai.com/api/docs/pricing). A OpenAI cobra o raciocínio como saída.
+  # cache_write: 1,25x a entrada, valor conservador para a escrita de cache do GPT-6.
+  gpt-6.1-sol:
+    input: 2.00
+    output: 10.00
+    cache_read: 0.10
+    cache_write: 2.50
+  gpt-6.1-terra:
+    input: 1.00
+    output: 5.00
+    cache_read: 0.05
+    cache_write: 1.25
+  gpt-6-luna:
+    input: 0.10
+    output: 0.50
+    cache_read: 0.01
+    cache_write: 0.125
   # https://platform.claude.com/docs/en/about-claude/pricing
   claude-sonnet-5-5:
     input: 2.00

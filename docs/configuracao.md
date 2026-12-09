@@ -6,7 +6,8 @@ Tudo vem do `.env` (copie de `.env.example`). Comentários sempre em linha próp
 
 | Variável | Fase | Onde criar | Observação |
 | --- | --- | --- | --- |
-| `ANTHROPIC_API_KEY` | 0 | console.anthropic.com → API Keys | Defina também um limite mensal de gasto no console, como segunda trava. |
+| `OPENAI_API_KEY` | 0 | platform.openai.com → API keys | LLM padrão. Defina também um limite mensal em Settings → Limits, como segunda trava. |
+| `ANTHROPIC_API_KEY` | opcional | console.anthropic.com → API Keys | Só se trocar os modelos para `claude-*`. |
 | `DEEPGRAM_API_KEY` | 1 | console.deepgram.com | Conta nova ganha US$ 200 de crédito que não expira. |
 | `DEEPINFRA_API_KEY` | 1 | deepinfra.com → Dashboard → API Keys | Kokoro na nuvem, mesmo modelo do Kokoro local. |
 | `GROQ_API_KEY` | 1, opcional | console.groq.com | Segunda opção de STT na nuvem, mais barata e com fala menos literal. |
@@ -49,14 +50,14 @@ Se o provedor escolhido falhar, o app tenta o próximo. No aviso de orçamento (
 
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
-| `MODEL_PERSONA` | `claude-sonnet-5-5` | Emma e David. No aviso de orçamento, passa para `MODEL_RAPIDO`. |
-| `MODEL_AVALIACAO` | `claude-sonnet-5-5` | Plano da entrevista e avaliação final. |
-| `MODEL_RAPIDO` | `claude-haiku-5-5` | Análise de cada resposta e decisão de follow-up. |
+| `MODEL_PERSONA` | `gpt-6.1-terra` | Emma e David. No aviso de orçamento, passa para `MODEL_RAPIDO`. |
+| `MODEL_AVALIACAO` | `gpt-6.1-sol` | Plano da entrevista e avaliação final. |
+| `MODEL_RAPIDO` | `gpt-6-luna` | Análise de cada resposta e decisão de follow-up. |
 | `MONTHLY_BUDGET_USD` | `10` | Teto mensal, somando LLM e voz. |
 | `BUDGET_WARN_FRACTION` | `0.8` | A partir desta fração do teto, o app economiza. |
 | `TIMEZONE` | `America/Fortaleza` | Fuso usado para saber quando o mês vira. |
 
-Todo modelo usado precisa ter preço em `config/precos.yaml`; sem preço, o custo não é contado e o log avisa.
+O provedor sai do nome do modelo: `claude-*` usa a Anthropic, o resto a OpenAI (ADR 0006). Para usar o Claude: `claude-sonnet-5-5`, `claude-sonnet-5-5` e `claude-haiku-5-5`. Todo modelo usado precisa ter preço em `config/precos.yaml`; sem preço, o custo não é contado e o log avisa.
 
 ## Importação
 

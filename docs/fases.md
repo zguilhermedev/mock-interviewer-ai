@@ -12,7 +12,7 @@ Cada fase termina quando você confirma o critério numa sessão de teste.
 ## Teste da fase 0
 
 1. Rode `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E` na pasta do projeto, ou siga o README até abrir http://localhost:8000.
-2. Confira em http://localhost:8000/api/saude que `banco` está `ok` e `anthropic` está `true`.
+2. Confira em http://localhost:8000/api/saude que `banco` está `ok` e `chaves_llm.openai` está `true`.
 3. Faça uma entrevista de RH com 3 temas, respondendo em inglês. Teste também um follow-up: dê uma resposta vaga de propósito.
 4. Encerre com o botão ou digitando "end interview" e leia a avaliação.
 5. Confira em http://localhost:8000/api/sessoes/1 que a transcrição, as análises por resposta e a avaliação ficaram salvas.

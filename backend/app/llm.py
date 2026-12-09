@@ -1,22 +1,22 @@
-"""Chamadas ao Claude com registro de custo e respeito ao teto mensal.
+"""Chamadas ao LLM (OpenAI ou Anthropic) com registro de custo e respeito ao teto mensal.
 
-Cada chamada informa o `papel` (persona, planejar, decidir, analise, avaliacao). O modelo sai do papel
-e da situação do orçamento: no aviso, a persona passa para o modelo rápido.
-O system prompt vai com cache_control, para o histórico repetido custar o preço de cache.
+Cada chamada informa o `papel` (persona, planejar, decidir, analise, avaliacao). O modelo sai do papel e da
+situação do orçamento (no aviso, a persona passa para o modelo rápido). O provedor sai do nome do modelo:
+"claude-*" vai para a Anthropic, o resto para a OpenAI.
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Literal, TypeVar
+from typing import Any, Literal, TypeVar
 
-from langchain_anthropic import ChatAnthropic
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel
 
 from app.budget.guard import BudgetLevel, persona_model
 from app.budget.pricing import Pricing
 from app.config import Settings
+from app.providers import openai_effort, openai_max_tokens, provider_for
 from app.usage import UsageRecorder
 
 log = logging.getLogger(__name__)
@@ -28,10 +28,14 @@ class BudgetExceededError(RuntimeError):
     pass
 
 
-def _usage(msg: AIMessage) -> tuple[int, int, int, int]:
+class MissingKeyError(RuntimeError):
+    pass
+
+
+def _usage(msg: AIMessage, provedor: str) -> tuple[int, int, int, int]:
     """(entrada fora do cache, saída, leitura de cache, escrita de cache)."""
     raw = (msg.response_metadata or {}).get("usage") or {}
-    if raw:
+    if provedor == "anthropic" and raw:
         return (int(raw.get("input_tokens") or 0), int(raw.get("output_tokens") or 0),
                 int(raw.get("cache_read_input_tokens") or 0), int(raw.get("cache_creation_input_tokens") or 0))
     um = msg.usage_metadata or {}
@@ -64,19 +68,39 @@ class LLM:
             return self._s.model_avaliacao
         return self._s.model_rapido
 
-    def _client(self, model: str, max_tokens: int, temperature: float) -> ChatAnthropic:
-        return ChatAnthropic(model=model, max_tokens=max_tokens, temperature=temperature,
-                             api_key=self._s.anthropic_api_key, max_retries=2)
+    def _client(self, model: str, papel: Papel, max_tokens: int, temperature: float) -> Any:
+        if provider_for(model) == "anthropic":
+            if not self._s.anthropic_api_key:
+                raise MissingKeyError(f"O modelo {model} é da Anthropic, mas ANTHROPIC_API_KEY está vazia no .env.")
+            from langchain_anthropic import ChatAnthropic
+
+            return ChatAnthropic(model=model, max_tokens=max_tokens, temperature=temperature,
+                                 api_key=self._s.anthropic_api_key, max_retries=2)
+        if not self._s.openai_api_key:
+            raise MissingKeyError(f"O modelo {model} é da OpenAI, mas OPENAI_API_KEY está vazia no .env.")
+        from langchain_openai import ChatOpenAI
+
+        # Os modelos de raciocínio da OpenAI não aceitam temperature: fica o padrão do modelo.
+        kwargs: dict[str, Any] = {"model": model, "api_key": self._s.openai_api_key, "max_retries": 2,
+                                  "max_tokens": openai_max_tokens(papel, max_tokens)}
+        if esforco := openai_effort(papel):
+            kwargs["reasoning_effort"] = esforco
+        return ChatOpenAI(**kwargs)
 
     @staticmethod
-    def _messages(system: str, history: list[AnyMessage]) -> list[AnyMessage]:
-        sistema = SystemMessage(content=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}])
+    def _messages(system: str, history: list[AnyMessage], provedor: str) -> list[AnyMessage]:
+        if provedor == "anthropic":
+            # cache_control: o system prompt repetido a cada turno custa o preço de cache
+            sistema = SystemMessage(content=[{"type": "text", "text": system, "cache_control": {"type": "ephemeral"}}])
+        else:
+            sistema = SystemMessage(content=system)  # a OpenAI faz cache do prefixo sozinha
         if not history or not isinstance(history[0], HumanMessage):
             history = [HumanMessage(content="[The session starts now.]"), *history]
         return [sistema, *history]
 
     async def _record(self, msg: AIMessage, model: str, papel: Papel, sessao_id: int | None) -> None:
-        entrada, saida, lido, escrito = _usage(msg)
+        provedor = provider_for(model)
+        entrada, saida, lido, escrito = _usage(msg, provedor)
         try:
             custo = self._pricing.llm_cost(model, input_tokens=entrada, output_tokens=saida,
                                            cache_read_tokens=lido, cache_write_tokens=escrito)
@@ -84,28 +108,32 @@ class LLM:
             log.error("Modelo %s sem preço em precos.yaml; custo registrado como zero", model)
             custo = 0.0
         await self._usage.record(
-            operacao="llm", provedor="anthropic", modelo=model, papel=papel, quantidade=entrada + saida + lido + escrito,
+            operacao="llm", provedor=provedor, modelo=model, papel=papel, quantidade=entrada + saida + lido + escrito,
             unidade="tokens", custo_usd=custo, sessao_id=sessao_id,
             detalhes={"input": entrada, "output": saida, "cache_read": lido, "cache_write": escrito})
 
     async def chat(self, *, papel: Papel, system: str, history: list[AnyMessage], sessao_id: int | None = None,
                    max_tokens: int = 600, temperature: float = 0.7, allow_when_blocked: bool = False) -> str:
         model = await self._model_for(papel, allow_when_blocked)
-        msg = await self._client(model, max_tokens, temperature).ainvoke(
-            self._messages(system, history), config={"tags": [papel], "metadata": {"sessao_id": sessao_id}})
+        msg = await self._client(model, papel, max_tokens, temperature).ainvoke(
+            self._messages(system, history, provider_for(model)),
+            config={"tags": [papel], "metadata": {"sessao_id": sessao_id}})
         await self._record(msg, model, papel, sessao_id)
-        return _text(msg)
+        texto = _text(msg)
+        if not texto:
+            raise RuntimeError(f"O modelo {model} devolveu resposta vazia ({papel}); aumente max_tokens ou troque o modelo.")
+        return texto
 
     async def structured(self, *, papel: Papel, system: str, history: list[AnyMessage], schema: type[M],
                          sessao_id: int | None = None, max_tokens: int = 1500, temperature: float = 0.2,
                          allow_when_blocked: bool = False) -> M:
         model = await self._model_for(papel, allow_when_blocked)
-        runnable = self._client(model, max_tokens, temperature).with_structured_output(schema, include_raw=True)
-        out = await runnable.ainvoke(self._messages(system, history),
+        runnable = self._client(model, papel, max_tokens, temperature).with_structured_output(schema, include_raw=True)
+        out = await runnable.ainvoke(self._messages(system, history, provider_for(model)),
                                      config={"tags": [papel], "metadata": {"sessao_id": sessao_id}})
         raw = out.get("raw")
         if isinstance(raw, AIMessage):
             await self._record(raw, model, papel, sessao_id)
         if out.get("parsing_error") or out.get("parsed") is None:
-            raise ValueError(f"Saída estruturada inválida ({papel}): {out.get('parsing_error')}")
+            raise ValueError(f"Saída estruturada inválida ({papel}, {model}): {out.get('parsing_error')}")
         return out["parsed"]

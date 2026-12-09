@@ -14,7 +14,8 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore",
                                       protected_namespaces=())
 
-    # Chaves de API
+    # Chaves de API (o LLM sai do nome do modelo: claude-* usa a Anthropic, o resto a OpenAI)
+    openai_api_key: str | None = None
     anthropic_api_key: str | None = None
     deepgram_api_key: str | None = None
     deepinfra_api_key: str | None = None
@@ -33,9 +34,9 @@ class Settings(BaseSettings):
     voz_velocidade: float = 0.9
 
     # Modelos
-    model_persona: str = "claude-sonnet-5-5"
-    model_avaliacao: str = "claude-sonnet-5-5"
-    model_rapido: str = "claude-haiku-5-5"
+    model_persona: str = "gpt-6.1-terra"
+    model_avaliacao: str = "gpt-6.1-sol"
+    model_rapido: str = "gpt-6-luna"
 
     # Orçamento
     monthly_budget_usd: float = 10.0

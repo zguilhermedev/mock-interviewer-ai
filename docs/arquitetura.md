@@ -5,7 +5,7 @@ O documento completo, com diagramas, decisões, custos e roadmap, está no Claud
 
 ## Visão geral
 
-App web local-first. O navegador fala só com a API (FastAPI). A API conduz a entrevista com LangGraph, chama o Claude, guarda tudo no Postgres e, a partir da fase 1, usa STT e TTS na nuvem ou na RX 580.
+App web local-first. O navegador fala só com a API (FastAPI). A API conduz a entrevista com LangGraph, chama o LLM (OpenAI por padrão, Claude opcional), guarda tudo no Postgres e, a partir da fase 1, usa STT e TTS na nuvem ou na RX 580.
 
 | Componente | Código | Estado |
 | --- | --- | --- |
@@ -34,15 +34,15 @@ flowchart LR
   A --> F((fim))
 ```
 
-- **planejar** (Sonnet): monta de 2 a 8 temas a partir do perfil, da etapa e da JD. O candidato não vê o plano.
-- **perguntar** (Sonnet, persona): abertura, follow-up ou próximo tema, conforme a decisão anterior.
+- **planejar** (modelo de avaliação): monta de 2 a 8 temas a partir do perfil, da etapa e da JD. O candidato não vê o plano.
+- **perguntar** (modelo da persona): abertura, follow-up ou próximo tema, conforme a decisão anterior.
 - **aguardar**: `interrupt()` do LangGraph. A sessão fica parada no checkpoint do Postgres até a resposta chegar.
-- **decidir** (Haiku): follow-up (no máximo 2 por tema) ou próximo tema. Também encerra se o teto do mês foi atingido.
-- **avaliar** (Sonnet): rubrica da etapa + transcrição + análises do inglês → relatório em Markdown.
+- **decidir** (modelo rápido): follow-up (no máximo 2 por tema) ou próximo tema. Também encerra se o teto do mês foi atingido.
+- **avaliar** (modelo de avaliação): rubrica da etapa + transcrição + análises do inglês → relatório em Markdown.
 
 ## Dois trilhos
 
-A persona só recebe o histórico e o plano, para continuar neutra como numa entrevista real. A análise de cada resposta (erros, frases pouco naturais, lacunas de vocabulário, notas de conteúdo) roda em paralelo no Haiku e fica em `turno.analise`. A avaliação final espera as análises pendentes antes de escrever o relatório.
+A persona só recebe o histórico e o plano, para continuar neutra como numa entrevista real. A análise de cada resposta (erros, frases pouco naturais, lacunas de vocabulário, notas de conteúdo) roda em paralelo no modelo rápido e fica em `turno.analise`. A avaliação final espera as análises pendentes antes de escrever o relatório.
 
 ## Banco
 

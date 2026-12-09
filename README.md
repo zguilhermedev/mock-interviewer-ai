@@ -6,9 +6,9 @@ App local para treinar entrevistas de emprego em inglês. A Emma (RH) e o David 
 
 ## Como rodar
 
-Precisa de Docker Desktop e de uma chave da [Anthropic](https://console.anthropic.com).
+Precisa de Docker Desktop e de uma chave da [OpenAI](https://platform.openai.com/api-keys) (ou da Anthropic, ver docs/configuracao.md).
 
-1. Copie `.env.example` para `.env` e cole a `ANTHROPIC_API_KEY`.
+1. Copie `.env.example` para `.env` e cole a `OPENAI_API_KEY`.
 2. Suba o app:
    ```bash
    docker compose up --build
@@ -33,7 +33,7 @@ docker compose run --rm api python -m app.voice.check
 flowchart LR
   UI[Navegador] -->|REST| API[FastAPI]
   API --> G[LangGraph: grafo da entrevista]
-  G -->|persona, plano, avaliação| C[Claude API]
+  G -->|persona, plano, avaliação| C[LLM: OpenAI ou Claude]
   API -->|análise de cada resposta| C
   API --> DB[(Postgres + pgvector)]
   G -->|checkpoints| DB
@@ -41,7 +41,7 @@ flowchart LR
 ```
 
 - **Grafo da entrevista** (`backend/app/interview/graph.py`): planejar → perguntar → aguardar a resposta (interrupt) → decidir entre follow-up, próximo tema ou encerrar → avaliar.
-- **Trilho de análise** (`backend/app/interview/analysis.py`): cada resposta é analisada em paralelo pelo Haiku, sem atrasar a persona.
+- **Trilho de análise** (`backend/app/interview/analysis.py`): cada resposta é analisada em paralelo pelo modelo rápido, sem atrasar a persona.
 - **Orçamento** (`backend/app/budget/`): cada chamada grava o custo; em 80% do teto o app economiza, em 100% bloqueia novas sessões. Ver [docs/custos.md](docs/custos.md).
 - **Voz** (`backend/app/voice/`): STT e TTS atrás de interfaces, com troca automática entre nuvem e RX 580.
 - **Prompts** (`prompts/`): personas, plano, decisão, análise, avaliação e rubricas, versionados como arquivos.

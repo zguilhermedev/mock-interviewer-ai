@@ -7,6 +7,7 @@ from sqlalchemy import select, text
 
 from app.container import Container
 from app.models import Perfil
+from app.providers import provider_for
 from app.routers.deps import container
 from app.schemas import PerfilOut, UsoMes
 from app.voice.factory import available_stt, available_tts
@@ -25,10 +26,11 @@ async def saude(c: Container = Depends(container)) -> dict:
     s = c.settings
     return {
         "banco": banco,
-        "anthropic": bool(s.anthropic_api_key),
+        "chaves_llm": {"openai": bool(s.openai_api_key), "anthropic": bool(s.anthropic_api_key)},
         "stt": {"escolhido": s.stt_provider, "disponiveis": list(available_stt(s))},
         "tts": {"escolhido": s.tts_provider, "disponiveis": list(available_tts(s))},
-        "modelos": {"persona": s.model_persona, "avaliacao": s.model_avaliacao, "rapido": s.model_rapido},
+        "modelos": {papel: {"modelo": m, "provedor": provider_for(m)} for papel, m in
+                    (("persona", s.model_persona), ("avaliacao", s.model_avaliacao), ("rapido", s.model_rapido))},
     }
 
 
