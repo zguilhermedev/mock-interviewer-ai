@@ -3,9 +3,10 @@
 Uso:
   docker compose exec api python -m app.smoke_ws          # respostas digitadas, persona sem voz
   docker compose exec api python -m app.smoke_ws --voz    # respostas faladas (áudio gerado pelo TTS) e persona com voz
+  docker compose exec api python -m app.smoke_ws --avaliar  # no fim, encerra com avaliação (padrão: só encerra)
 
 Mostra se o texto da persona chegou em streaming, quantas frases de áudio vieram, a transcrição e as latências.
-Custa poucos centavos (uma entrevista de RH com 2 temas).
+Custa poucos centavos (duas respostas numa entrevista de RH; sem --avaliar, não gera avaliação).
 """
 
 from __future__ import annotations
@@ -65,7 +66,7 @@ async def _audio_da_resposta(texto: str) -> tuple[bytes, str]:
     return fala.audio, fala.mime
 
 
-async def main(voz: bool, porta: int, temas: int) -> int:
+async def main(voz: bool, porta: int, temas: int, avaliar: bool) -> int:
     import websockets
 
     relatorio: dict = {"tokens": 0, "audios": 0, "bytes_audio": 0, "latencias": [], "avisos": [], "erros": []}
@@ -77,7 +78,16 @@ async def main(voz: bool, porta: int, temas: int) -> int:
         for texto in RESPOSTAS[:temas]:
             print(f"  candidato: {texto}")
             if voz:
-                audio, mime = await _audio_da_resposta(texto)
+                try:
+                    audio, mime = await _audio_da_resposta(texto)
+                except Exception as e:  # noqa: BLE001
+                    from app.voice.diagnostico import resumir_falha
+
+                    erros = getattr(e, "errors", None)
+                    motivo = resumir_falha("tts", erros) if isinstance(erros, dict) else str(e)
+                    print(f"  Sem TTS para gerar a resposta falada ({motivo}). Teste com voz interrompido.")
+                    await ws.send(json.dumps({"tipo": "cancelar"}))
+                    return 1
                 await ws.send(json.dumps({"tipo": "audio", "mime": mime, "dados": base64.b64encode(audio).decode()}))
             else:
                 await ws.send(json.dumps({"tipo": "texto", "texto": texto}))
@@ -85,8 +95,13 @@ async def main(voz: bool, porta: int, temas: int) -> int:
             if m["tipo"] == "fim":
                 break
         else:
-            await ws.send(json.dumps({"tipo": "encerrar"}))
-            await _esperar(ws, {"fim"}, 300, relatorio)
+            if avaliar:
+                await ws.send(json.dumps({"tipo": "encerrar"}))
+                await _esperar(ws, {"fim"}, 300, relatorio)
+            else:
+                await ws.send(json.dumps({"tipo": "cancelar"}))
+                await _esperar(ws, {"cancelada"}, 30, relatorio)
+                print("  sessão encerrada sem avaliação")
 
     print("\nRESULTADO")
     print(f"  pedaços de texto em streaming: {relatorio['tokens']} "
@@ -106,5 +121,6 @@ if __name__ == "__main__":
     ap.add_argument("--voz", action="store_true", help="responde com áudio gerado pelo TTS e liga a voz da persona")
     ap.add_argument("--porta", type=int, default=8000)
     ap.add_argument("--temas", type=int, default=2)
+    ap.add_argument("--avaliar", action="store_true", help="encerra com avaliação (usa o modelo de avaliação)")
     args = ap.parse_args()
-    sys.exit(asyncio.run(main(args.voz, args.porta, args.temas)))
+    sys.exit(asyncio.run(main(args.voz, args.porta, args.temas, args.avaliar)))

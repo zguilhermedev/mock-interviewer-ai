@@ -691,3 +691,61 @@ nav a.ativo {
 .st-ativa {
   color: var(--aviso);
 }
+
+/* Menu de encerrar e estado da voz */
+.menu-fim {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+
+.menu-fim .link {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+@media (max-width: 720px) {
+  .menu-fim {
+    grid-template-columns: 1fr;
+  }
+}
+
+.opcao {
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background: transparent;
+  border: 1px solid var(--linha);
+  padding: 12px 14px;
+}
+
+.opcao span {
+  font-size: 13px;
+  color: var(--quieto);
+}
+
+.opcao:not(:disabled):hover {
+  border-color: var(--acento);
+  background: var(--acento-suave);
+}
+
+.estado-voz {
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 14px;
+  font-size: 14px;
+}
+
+.estado-voz li {
+  padding: 2px 0;
+}
+
+.estado-voz .ok strong {
+  color: var(--bom);
+}
+
+.estado-voz .falha {
+  color: var(--aviso);
+}

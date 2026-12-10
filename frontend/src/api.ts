@@ -32,6 +32,20 @@ export interface Saude {
   modelos: Record<string, { modelo: string; provedor: string }>;
 }
 
+export interface ProvedorVoz {
+  provedor: string;
+  nome: string;
+  ok: boolean;
+  detalhe: string;
+}
+
+export interface TesteVoz {
+  tts: ProvedorVoz[];
+  stt: ProvedorVoz[];
+  tts_ok: boolean;
+  stt_ok: boolean;
+}
+
 export interface UsoMes {
   gasto_usd: number;
   limite_usd: number;
@@ -176,6 +190,8 @@ export const api = {
   sessoes: () => req<SessaoResumo[]>("GET", "/api/sessoes"),
   sessao: (id: number) => req<SessaoDetalhe>("GET", `/api/sessoes/${id}`),
   encerrar: (id: number) => req<{ avaliacao_md: string | null }>("POST", `/api/sessoes/${id}/encerrar`),
+  cancelar: (id: number) => req<{ sessao_id: number; status: string }>("POST", `/api/sessoes/${id}/cancelar`),
+  vozTeste: (forcar = false) => req<TesteVoz>("GET", `/api/voz/teste${forcar ? "?forcar=true" : ""}`),
   fila: () => req<CartaoFila[]>("GET", "/api/revisao/fila"),
   resumoRevisao: () => req<ResumoRevisao>("GET", "/api/revisao/resumo"),
   exercicio: (id: number) => req<Exercicio>("GET", `/api/revisao/cartoes/${id}/exercicio`),
@@ -187,6 +203,12 @@ export const api = {
 };
 
 export const NOME_ETAPA: Record<string, string> = { rh: "RH", tecnica: "Técnica", final: "Final" };
+export const NOME_STATUS: Record<string, string> = {
+  ativa: "aberta",
+  encerrada: "avaliada",
+  cancelada: "sem avaliação",
+  erro: "parou com erro",
+};
 export const NOME_PERSONA: Record<string, string> = { emma: "Emma", david: "David", sarah: "Sarah" };
 
 export function dataCurta(iso: string): string {

@@ -1,7 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, dataCurta, mensagemDeErro, NOME_ETAPA, NOME_PERSONA, SessaoResumo } from "../api";
-
-const STATUS: Record<string, string> = { ativa: "aberta", encerrada: "avaliada", erro: "parou com erro" };
+import { api, dataCurta, mensagemDeErro, NOME_ETAPA, NOME_PERSONA, NOME_STATUS, SessaoResumo } from "../api";
 
 export function Historico() {
   const [sessoes, setSessoes] = useState<SessaoResumo[] | null>(null);
@@ -48,7 +46,7 @@ export function Historico() {
                 </td>
                 <td>{NOME_ETAPA[s.etapa ?? ""] ?? s.etapa}</td>
                 <td>{NOME_PERSONA[s.persona ?? ""] ?? s.persona}</td>
-                <td className={`st-${s.status}`}>{STATUS[s.status] ?? s.status}</td>
+                <td className={`st-${s.status}`}>{NOME_STATUS[s.status] ?? s.status}</td>
                 <td>{s.veredito ?? "—"}</td>
                 <td className="num">{s.nota_geral != null ? s.nota_geral.toFixed(1).replace(".", ",") : "—"}</td>
               </tr>

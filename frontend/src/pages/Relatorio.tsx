@@ -87,6 +87,18 @@ export function Relatorio({ id }: { id: number }) {
     };
   }, [id]);
 
+  const soEncerrar = async () => {
+    setEncerrando(true);
+    try {
+      await api.cancelar(id);
+      setS(await api.sessao(id));
+    } catch (e) {
+      setErro(mensagemDeErro(e));
+    } finally {
+      setEncerrando(false);
+    }
+  };
+
   const encerrar = async () => {
     setEncerrando(true);
     try {
@@ -139,12 +151,18 @@ export function Relatorio({ id }: { id: number }) {
               Continuar a entrevista
             </button>
             <button className="secundario" disabled={encerrando} onClick={encerrar}>
-              {encerrando ? "Avaliando…" : "Encerrar e avaliar agora"}
+              {encerrando ? "Aguarde…" : "Encerrar e avaliar agora"}
+            </button>
+            <button className="secundario" disabled={encerrando} onClick={soEncerrar}>
+              Só encerrar (sem avaliação, sem custo)
             </button>
           </div>
         </div>
       )}
       {s.status === "erro" && <div className="aviso-caixa">Esta sessão parou por um erro; a avaliação não foi gerada.</div>}
+      {s.status === "cancelada" && (
+        <div className="aviso-caixa">Encerrada sem avaliação: as respostas e as correções ficaram salvas, e a sessão não gerou cartões.</div>
+      )}
 
       <div className="indicadores">
         {s.fluencia ? (

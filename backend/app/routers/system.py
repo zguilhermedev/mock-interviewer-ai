@@ -34,6 +34,11 @@ async def saude(c: Container = Depends(container)) -> dict:
     }
 
 
+@router.get("/voz/teste", summary="Testa de verdade cada provedor de voz (fração de centavo; guardado por 1 min)")
+async def teste_de_voz(forcar: bool = False, c: Container = Depends(container)) -> dict:
+    return await c.voice.testar(forcar)
+
+
 @router.get("/uso/mes", response_model=UsoMes, summary="Gasto do mês contra o teto")
 async def uso_mes(c: Container = Depends(container)) -> UsoMes:
     st = await c.usage.status()

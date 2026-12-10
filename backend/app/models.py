@@ -77,7 +77,7 @@ class Sessao(Base):
     persona: Mapped[str | None] = mapped_column(String(20))
     processo_id: Mapped[int | None] = mapped_column(ForeignKey("processo.id"))
     thread_id: Mapped[str] = mapped_column(String(64), unique=True)
-    status: Mapped[str] = mapped_column(String(20), default="ativa")  # ativa | encerrada | erro
+    status: Mapped[str] = mapped_column(String(20), default="ativa")  # ativa | encerrada | cancelada | erro
     modelo_persona: Mapped[str | None] = mapped_column(String(60))
     iniciada_em: Mapped[datetime] = _agora()
     encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

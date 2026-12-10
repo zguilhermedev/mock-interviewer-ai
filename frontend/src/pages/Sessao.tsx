@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { NOME_ETAPA, NOME_PERSONA } from "../api";
+import { api, mensagemDeErro, NOME_ETAPA, NOME_PERSONA } from "../api";
 import { FilaDeAudio } from "../lib/audioQueue";
 import { Markdown } from "../lib/markdown";
 import { ir } from "../lib/nav";
@@ -31,6 +31,11 @@ interface Msg {
   metricas?: Metricas;
 }
 
+interface Aviso {
+  codigo?: string; // "tts": a voz da persona caiu
+  mensagem: string;
+}
+
 interface Latencia {
   stt_ms: number | null;
   primeiro_token_ms: number | null;
@@ -38,7 +43,7 @@ interface Latencia {
   total_ms: number | null;
 }
 
-type Estado = "conectando" | "pensando" | "transcrevendo" | "sua_vez" | "gravando" | "fim" | "desconectado" | "erro";
+type Estado = "conectando" | "pensando" | "transcrevendo" | "sua_vez" | "gravando" | "fim" | "cancelada" | "desconectado" | "erro";
 
 const ROTULO: Record<Estado, string> = {
   conectando: "Conectando…",
@@ -47,6 +52,7 @@ const ROTULO: Record<Estado, string> = {
   sua_vez: "Sua vez",
   gravando: "Gravando — solte para enviar",
   fim: "Entrevista encerrada",
+  cancelada: "Encerrada sem avaliação",
   desconectado: "Conexão perdida",
   erro: "Não deu para começar",
 };
@@ -73,12 +79,13 @@ export function Sessao({ params }: { params: URLSearchParams }) {
   const [etapa, setEtapa] = useState<string>(etapaInicial);
   const [falando, setFalando] = useState(false);
   const [latencia, setLatencia] = useState<Latencia | null>(null);
-  const [avisos, setAvisos] = useState<string[]>([]);
+  const [avisos, setAvisos] = useState<Aviso[]>([]);
+  const [vozLigada, setVozLigada] = useState(comVoz);
+  const [menuFim, setMenuFim] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
   const [avaliacao, setAvaliacao] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
   const [micErro, setMicErro] = useState<string | null>(null);
-  const [confirmarFim, setConfirmarFim] = useState(false);
   const [gravandoDesde, setGravandoDesde] = useState<number | null>(null);
   const [agora, setAgora] = useState(Date.now());
 
@@ -141,6 +148,7 @@ export function Sessao({ params }: { params: URLSearchParams }) {
           });
           break;
         case "audio":
+          setAvisos((a) => a.filter((x) => x.codigo !== "tts")); // a voz voltou
           fila.current.adicionar(m.seq, m.dados, m.mime);
           break;
         case "sua_vez":
@@ -157,7 +165,11 @@ export function Sessao({ params }: { params: URLSearchParams }) {
           mudarEstado("fim");
           break;
         case "aviso":
-          setAvisos((a) => (a.includes(m.mensagem) ? a : [...a, m.mensagem]));
+          setAvisos((a) => [...a.filter((x) => x.mensagem !== m.mensagem && (!m.codigo || x.codigo !== m.codigo)),
+            { codigo: m.codigo, mensagem: m.mensagem }]);
+          break;
+        case "voz":
+          setVozLigada(m.ligada);
           break;
         case "erro":
           tirarPendente();
@@ -184,7 +196,8 @@ export function Sessao({ params }: { params: URLSearchParams }) {
       };
       sock.onmessage = aoReceber;
       sock.onclose = () => {
-        if (ws.current === sock && estadoRef.current !== "fim" && estadoRef.current !== "erro") {
+        const final = ["fim", "erro", "cancelada"].includes(estadoRef.current);
+        if (ws.current === sock && !final) {
           mudarEstado("desconectado");
         }
       };
@@ -277,18 +290,53 @@ export function Sessao({ params }: { params: URLSearchParams }) {
     enviar({ tipo: "texto", texto: t });
   };
 
-  const encerrar = () => {
-    if (!confirmarFim) {
-      setConfirmarFim(true);
-      return;
-    }
-    setConfirmarFim(false);
+  const encerrarEAvaliar = () => {
+    setMenuFim(false);
     fila.current.interromper();
     mudarEstado("pensando");
     enviar({ tipo: "encerrar" });
   };
 
+  const fecharConexao = () => {
+    const sock = ws.current;
+    ws.current = null; // o onclose não marca "desconectado"
+    sock?.close();
+    fila.current.interromper();
+  };
+
+  // Só encerrar: sem avaliação e sem custo. Pelo REST, para funcionar mesmo com a persona no meio de uma fala.
+  const soEncerrar = async () => {
+    setMenuFim(false);
+    const id = sessaoRef.current;
+    try {
+      if (id) await api.cancelar(id);
+      fecharConexao();
+      mudarEstado("cancelada");
+    } catch (e) {
+      setErro(mensagemDeErro(e));
+    }
+  };
+
+  // Recomeçar: descarta esta sessão (sem avaliação) e abre outra com as mesmas opções.
+  const recomecar = async () => {
+    setMenuFim(false);
+    const id = sessaoRef.current;
+    if (id && !["fim", "cancelada"].includes(estadoRef.current)) await api.cancelar(id).catch(() => undefined);
+    fecharConexao();
+    ir(`/sessao?etapa=${etapa}&temas=${temas}&voz=${vozLigada ? 1 : 0}&n=${Date.now()}`);
+  };
+
+  const alternarVoz = () => {
+    const ligada = !vozLigada;
+    setVozLigada(ligada);
+    fila.current.mudo = !ligada;
+    if (!ligada) fila.current.interromper();
+    setAvisos((a) => a.filter((x) => x.codigo !== "tts"));
+    enviar({ tipo: "voz", ligada });
+  };
+
   const podeResponder = estado === "sua_vez" || estado === "gravando";
+  const emAndamento = !["fim", "cancelada", "erro"].includes(estado);
   const nomePersona = NOME_PERSONA[persona] ?? (persona || "Entrevistador");
   const latenciaPersona = latencia?.primeiro_audio_ms ?? latencia?.primeiro_token_ms ?? null;
 
@@ -302,22 +350,57 @@ export function Sessao({ params }: { params: URLSearchParams }) {
           {sessaoId && <span className="quieto"> · sessão {sessaoId}</span>}
         </div>
         <span className={`estado estado-${estado}`}>{falando && estado === "sua_vez" ? `${nomePersona} falando…` : ROTULO[estado]}</span>
-        {estado !== "fim" && sessaoId && (
-          <button className={confirmarFim ? "perigo" : "secundario"} disabled={estado !== "sua_vez"} onClick={encerrar} onBlur={() => setConfirmarFim(false)}>
-            {confirmarFim ? "Confirmar: encerrar e avaliar" : "Encerrar e avaliar"}
-          </button>
+        {emAndamento && (
+          <>
+            <button className="secundario" onClick={alternarVoz} title="Liga ou desliga a voz da persona nesta sessão">
+              {vozLigada ? "Voz: ligada" : "Voz: desligada"}
+            </button>
+            <button className={menuFim ? "primario" : "secundario"} onClick={() => setMenuFim(!menuFim)}>
+              Encerrar…
+            </button>
+          </>
         )}
       </div>
 
+      {menuFim && emAndamento && (
+        <div className="cartao menu-fim">
+          <button className="opcao" disabled={estado !== "sua_vez" || !sessaoId} onClick={encerrarEAvaliar}>
+            <strong>Encerrar e avaliar</strong>
+            <span>Relatório completo e cartões de revisão. Usa o modelo de avaliação (alguns centavos).</span>
+          </button>
+          <button className="opcao" disabled={!sessaoId} onClick={soEncerrar}>
+            <strong>Só encerrar</strong>
+            <span>Sem avaliação e sem custo. As respostas e as correções já feitas ficam salvas.</span>
+          </button>
+          <button className="opcao" onClick={recomecar}>
+            <strong>Recomeçar do zero</strong>
+            <span>Descarta esta sessão (sem avaliação) e abre outra com as mesmas opções.</span>
+          </button>
+          <button className="link" onClick={() => setMenuFim(false)}>
+            Voltar à entrevista
+          </button>
+        </div>
+      )}
+
       {avisos.map((a) => (
-        <div key={a} className="aviso-caixa">
-          {a}
+        <div key={a.mensagem} className="aviso-caixa">
+          {a.mensagem}
+          {a.codigo === "tts" && (
+            <div className="linha">
+              <button className="secundario" onClick={alternarVoz}>
+                Desligar a voz e seguir
+              </button>
+              <button className="secundario" onClick={recomecar}>
+                Recomeçar
+              </button>
+            </div>
+          )}
         </div>
       ))}
       {micErro && <div className="aviso-caixa">Microfone indisponível ({micErro}). Responda digitando.</div>}
 
       <div className="conversa">
-        {mensagens.length === 0 && estado !== "erro" && <p className="quieto centro">{nomePersona} está preparando a entrevista…</p>}
+        {mensagens.length === 0 && emAndamento && <p className="quieto centro">{nomePersona} está preparando a entrevista…</p>}
         {mensagens.map((m, i) => (
           <div key={i} className={`bolha ${m.papel} ${m.pendente ? "pendente" : ""}`}>
             <div className="quem">{m.papel === "entrevistador" ? nomePersona : "Você"}</div>
@@ -333,9 +416,33 @@ export function Sessao({ params }: { params: URLSearchParams }) {
           <div className="cartao fim">
             <h2>Entrevista encerrada</h2>
             {avaliacao ? <Markdown texto={avaliacao.split("\n").slice(0, 14).join("\n")} /> : <p>Avaliação pronta.</p>}
-            <button className="primario" onClick={() => ir(`/relatorio/${sessaoId}`)}>
-              Ver relatório completo
-            </button>
+            <div className="linha">
+              <button className="primario" onClick={() => ir(`/relatorio/${sessaoId}`)}>
+                Ver relatório completo
+              </button>
+              <button className="secundario" onClick={recomecar}>
+                Outra entrevista igual
+              </button>
+            </div>
+          </div>
+        )}
+        {estado === "cancelada" && (
+          <div className="cartao fim">
+            <h2>Sessão encerrada sem avaliação</h2>
+            <p className="quieto">As respostas e as correções já feitas ficaram salvas; esta sessão não gera cartões de revisão.</p>
+            <div className="linha">
+              <button className="primario" onClick={recomecar}>
+                Recomeçar com as mesmas opções
+              </button>
+              <button className="secundario" onClick={() => ir("/")}>
+                Início
+              </button>
+              {sessaoId && (
+                <button className="link" onClick={() => ir(`/relatorio/${sessaoId}`)}>
+                  Ver a sessão
+                </button>
+              )}
+            </div>
           </div>
         )}
         {estado === "erro" && (
@@ -346,7 +453,10 @@ export function Sessao({ params }: { params: URLSearchParams }) {
                 : "A entrevista não começou por causa do erro acima."}
             </p>
             <div className="linha">
-              <button className="primario" onClick={() => ir("/")}>
+              <button className="primario" onClick={recomecar}>
+                Recomeçar
+              </button>
+              <button className="secundario" onClick={() => ir("/")}>
                 Voltar ao início
               </button>
               {sessaoId && (
@@ -362,13 +472,16 @@ export function Sessao({ params }: { params: URLSearchParams }) {
             A conexão caiu. A sessão continua salva.{" "}
             <button className="secundario" onClick={() => conectar(sessaoRef.current)}>
               Reconectar
+            </button>{" "}
+            <button className="link" onClick={recomecar}>
+              Recomeçar do zero
             </button>
           </div>
         )}
         <div ref={fimRef} />
       </div>
 
-      {estado !== "fim" && estado !== "erro" && (
+      {emAndamento && (
         <div className="controles">
           <div className="controles-in">
             <button

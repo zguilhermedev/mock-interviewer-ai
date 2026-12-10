@@ -178,6 +178,21 @@ class InterviewService:
     async def end(self, sessao_id: int, on_token: OnToken | None = None) -> TurnResult:
         return await self.answer(sessao_id, "end interview", on_token=on_token)
 
+    async def cancel(self, sessao_id: int) -> str:
+        """Encerra sem avaliação e sem cartões: nenhuma chamada ao LLM. Devolve o status final da sessão.
+
+        As respostas e as análises já feitas ficam salvas. Uma sessão já encerrada continua como está.
+        """
+        async with self._sm() as db:
+            sessao = await db.get(Sessao, sessao_id)
+            if sessao is None:
+                raise SessionNotFoundError(sessao_id)
+            if sessao.status == "ativa":
+                sessao.status = "cancelada"
+                sessao.encerrada_em = datetime.now(UTC)
+                await db.commit()
+            return sessao.status
+
     async def _sync(self, sessao_id: int) -> TurnResult:
         """Grava no banco as falas novas do grafo e, se o grafo terminou, a avaliação."""
         async with self._sm() as db:

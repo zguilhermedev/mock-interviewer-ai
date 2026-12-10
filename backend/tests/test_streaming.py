@@ -122,3 +122,29 @@ def test_media_fluencia_ponderada_pela_duracao():
     assert m == {"respostas_faladas": 2, "minutos_falados": 1.5, "palavras_por_minuto": 110.0,
                  "fillers_por_minuto": 4.0, "pausas_longas": 4}
     assert media_fluencia([{"duracao_s": None}]) is None
+
+
+def test_aviso_de_tts_diz_o_motivo_e_volta_a_avisar_depois_que_a_voz_voltou():
+    class VozInstavel(VozFalsa):
+        def __init__(self):
+            super().__init__()
+            self.ultima_falha_tts = "DeepInfra: sem saldo na conta"
+            self.respostas = [None, "ok", None]
+
+        async def speak(self, text, persona, sessao_id):
+            r = self.respostas.pop(0)
+            return None if r is None else Speech(audio=b"x", mime="audio/mpeg", characters=1, provider="local")
+
+    async def cenario():
+        sock = SocketFalso()
+        canal = Canal(sock)
+        voz = VozInstavel()
+        for _ in range(3):  # turno 1 falha, turno 2 fala, turno 3 falha de novo
+            fala = FalaEmStreaming(canal, voz, "emma", 1, time.perf_counter())
+            await fala.on_token("One sentence here. ")
+            await fala.terminar([])
+        return sock.enviados
+
+    avisos = [m for m in _rodar(cenario()) if m["tipo"] == "aviso"]
+    assert len(avisos) == 2
+    assert avisos[0]["codigo"] == "tts" and "sem saldo" in avisos[0]["mensagem"]

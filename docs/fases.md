@@ -28,16 +28,20 @@ Levado para a fase 1:
 - Testado aqui: 56 testes unitários, lint e tipos no backend; a tela compilada e exercitada no Chromium com microfone falso e um servidor falso (iniciar, falar, digitar, encerrar, relatório, revisão, histórico).
 - Não deu para testar aqui: o Docker, as chamadas reais à OpenAI, Deepgram e DeepInfra, e a latência de verdade. Isso é o seu teste de amanhã.
 
-## Para amanhã (você)
+## O que a validação de 10 dez mostrou
 
-1. **Chaves de voz.** Crie a chave da Deepgram (STT) e a da DeepInfra (TTS) e cole no `.env` (passo a passo em [configuracao.md](configuracao.md#chaves-de-voz-na-nuvem-o-caminho-mais-curto)). Sem elas, o app funciona, mas só por texto.
-2. **Validar.** Na pasta do projeto: `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E`. O primeiro build demora mais (instala o Node para a tela). Custa uns US$ 0,20. Me avise quando terminar: eu leio o `data\validacao.log`.
-3. **Três entrevistas por voz** em http://localhost:8010 (Chrome ou Edge; permita o microfone): uma de RH, uma técnica e uma final, com 3 ou 4 temas. Segure ESPAÇO enquanto responde e solte no fim. Repare no tempo que aparece embaixo ("Última resposta da persona em X s"; a meta é 3,5 s).
-4. **Revisão.** Depois das entrevistas, abra *Revisão* e faça a fila do dia. Teste uma vez o "Discordo da nota".
-5. **Me conte** em poucas linhas: a voz da persona ficou boa? A espera entre a sua resposta e a fala dela incomodou? O follow-up ainda repetiu pergunta? Algo na tela confundiu?
+- Build, tela, importação e testes: ok. A persona chega em streaming (116 pedaços de texto numa sessão de RH).
+- Voz da persona: a DeepInfra respondeu 402 (conta sem saldo) e o Kokoro local estava desligado, então a persona ficou só em texto.
+- Ajustes feitos depois: "Só encerrar" (sem avaliação e sem custo), "Recomeçar do zero", voz da persona que liga e desliga no meio da sessão, aviso com o motivo da falha e teste de voz na tela inicial.
+
+## Próximos passos (você)
+
+1. **Voz da persona:** adicione saldo na DeepInfra (*Dashboard* → *Billing*) ou ligue o Kokoro local. Na tela inicial, "Testar a voz de novo" mostra se ficou pronta.
+2. **Validar de novo:** `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E`. Me avise quando terminar: eu leio o `data\validacao.log`.
+3. **Três entrevistas por voz** em http://localhost:8010 (Chrome ou Edge; permita o microfone): RH, técnica e final, com 3 ou 4 temas. Para testar sem gastar com a avaliação, use *Encerrar…* → *Só encerrar*; faça pelo menos uma com avaliação para ver o relatório e os cartões.
+4. **Revisão:** abra *Revisão* e faça a fila do dia. Teste uma vez o "Discordo da nota".
+5. **Me conte:** a voz ficou boa? A espera incomodou? O follow-up ainda repetiu pergunta? Algo na tela confundiu?
 6. **Publicar:** `git push -u origin main`.
-
-Se a voz falhar no passo 2, mande o log; dá para seguir por texto enquanto isso.
 
 ## Teste da fase 1
 

@@ -75,7 +75,9 @@ sequenceDiagram
 - Responder corta a fala da persona (o resto das frases daquele turno é descartado no navegador).
 - Sem STT, a resposta vai por texto; sem TTS, a fala segue só em texto, com um aviso. A entrevista nunca para por causa da voz.
 - Cada turno grava a latência (STT, primeiro token, primeiro áudio, total) em `latencia_turno`. Meta: persona falando até 3,5 s depois de soltar a tecla. O relatório mostra a mediana e a fração dentro da meta.
-- Fechar a aba no meio não perde a sessão: ela fica "aberta" e pode ser retomada (`retomar`) ou encerrada com avaliação pelo relatório.
+- Fechar a aba no meio não perde a sessão: ela fica "aberta" e pode ser retomada (`retomar`), encerrada com avaliação ou só encerrada, pelo relatório.
+- Três saídas na tela da sessão: encerrar e avaliar; só encerrar (status `cancelada`, sem chamada ao LLM, também por `POST /api/sessoes/{id}/cancelar`, que funciona mesmo com a persona no meio de uma fala); recomeçar do zero (cancela e abre outra sessão com as mesmas opções). A voz da persona liga e desliga a qualquer momento.
+- `GET /api/voz/teste` testa cada provedor de verdade (uma frase curta no TTS; a chave do STT numa rota gratuita; o servidor local no ar) e explica a falha ("DeepInfra: sem saldo na conta"). A tela inicial usa o resultado para avisar antes de começar e desmarcar a voz da persona quando não há TTS.
 
 Protocolo (JSON, campo `tipo`):
 
@@ -85,7 +87,9 @@ Protocolo (JSON, campo `tipo`):
 | `retomar` | `sessao_id`, `voz` |
 | `audio` | `mime`, `dados` (base64, até 10 MB) |
 | `texto` | `texto` |
-| `encerrar` | — |
+| `encerrar` | — (encerra e gera a avaliação) |
+| `cancelar` | — (só encerra: sem avaliação, sem cartões, sem custo) |
+| `voz` | `ligada` (liga ou desliga a voz da persona nesta conexão) |
 
 | API → navegador | Campos |
 | --- | --- |
@@ -99,7 +103,10 @@ Protocolo (JSON, campo `tipo`):
 | `latencia` | `stt_ms`, `primeiro_token_ms`, `primeiro_audio_ms`, `total_ms` |
 | `sua_vez` | — |
 | `avaliacao`, `fim` | `md` (relatório) |
-| `aviso`, `erro` | `mensagem`; depois de um erro vem `sua_vez` (dá para seguir) ou `sessao_falhou` |
+| `cancelada` | `sessao_id` |
+| `voz` | `ligada` |
+| `aviso` | `codigo` (`tts` quando a voz caiu, com o motivo na mensagem), `mensagem` |
+| `erro` | `mensagem`; depois vem `sua_vez` (dá para seguir) ou `sessao_falhou` |
 
 ## Aprendizado e revisão
 

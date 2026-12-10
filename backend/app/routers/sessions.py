@@ -53,6 +53,14 @@ async def encerrar(sessao_id: int, c: Container = Depends(container)) -> Resulta
         raise HTTPException(status_code=409, detail=str(e)) from e
 
 
+@router.post("/{sessao_id}/cancelar", summary="Encerra sem avaliação (sem custo)")
+async def cancelar(sessao_id: int, c: Container = Depends(container)) -> dict:
+    try:
+        return {"sessao_id": sessao_id, "status": await c.interviews.cancel(sessao_id)}
+    except SessionNotFoundError as e:
+        raise HTTPException(status_code=404, detail="Sessão não encontrada") from e
+
+
 @router.get("", response_model=list[SessaoResumo], summary="Lista as sessões, mais recentes primeiro")
 async def listar(c: Container = Depends(container)) -> list[SessaoResumo]:
     async with c.sm() as db:

@@ -18,7 +18,7 @@ Tudo vem do `.env` (copie de `.env.example`). Comentários sempre em linha próp
 ### Chaves de voz na nuvem (o caminho mais curto)
 
 1. **Deepgram (STT):** crie a conta em console.deepgram.com, abra *API Keys* → *Create a New API Key*, dê um nome e copie a chave (ela só aparece uma vez). A conta nova vem com US$ 200 de crédito, que dá para anos de treino.
-2. **DeepInfra (TTS):** crie a conta em deepinfra.com, abra *Dashboard* → *API Keys* e copie a chave. Pode pedir um cartão para liberar o uso; o Kokoro custa US$ 0,99 por milhão de caracteres (centavos por mês).
+2. **DeepInfra (TTS):** crie a conta em deepinfra.com, abra *Dashboard* → *API Keys* e copie a chave. A DeepInfra é pré-paga: sem saldo, ela responde 402 e a persona fica sem voz. Adicione saldo em *Dashboard* → *Billing* (o mínimo basta por meses: o Kokoro custa US$ 0,99 por milhão de caracteres).
 3. Cole no `.env`, cada uma na sua linha: `DEEPGRAM_API_KEY=...` e `DEEPINFRA_API_KEY=...`.
 4. Reinicie o app (`docker compose up -d`) e teste: `docker compose exec api python -m app.voice.check`.
 

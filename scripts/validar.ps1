@@ -74,6 +74,14 @@ Etapa "Tela do app" {
     } catch { "Erro: $($_.Exception.Message)" }
 }
 
+Etapa "Voz: o que está pronto agora" {
+    try {
+        $t = Api GET "/api/voz/teste?forcar=true"
+        $t.tts | ForEach-Object { "TTS $($_.nome): $(if ($_.ok) { 'ok' } else { $_.detalhe })" }
+        $t.stt | ForEach-Object { "STT $($_.nome): $(if ($_.ok) { 'ok' } else { $_.detalhe })" }
+    } catch { "Erro: $($_.Exception.Message)" }
+}
+
 Etapa "Importação do bot-interviewer" { docker compose run --rm api python -m app.importer.run }
 Etapa "Perfil importado" { try { Api GET "/api/perfil" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }
 Etapa "Gasto do mês" { try { Api GET "/api/uso/mes" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }

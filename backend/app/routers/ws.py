@@ -7,7 +7,9 @@ Navegador -> servidor
   retomar   {"sessao_id": 12, "voz": true}                 volta a uma sessão ativa (aba fechada no meio)
   audio     {"mime": "audio/webm", "dados": "<base64>"}     resposta gravada no push-to-talk
   texto     {"texto": "..."}                                resposta digitada
-  encerrar  {}
+  encerrar  {}                                              encerra e gera a avaliação (LLM)
+  cancelar  {}                                              só encerra: sem avaliação, sem custo
+  voz       {"ligada": false}                               liga ou desliga a voz da persona nesta conexão
   ping      {}
 
 Servidor -> navegador
@@ -21,7 +23,9 @@ Servidor -> navegador
   sua_vez      {}                                           pode responder
   latencia     {"stt_ms", "primeiro_token_ms", "primeiro_audio_ms", "total_ms"}
   avaliacao    {"md": "..."} e depois fim {}
-  aviso        {"mensagem": "..."}                          ex.: voz indisponível, segue só em texto
+  cancelada    {"sessao_id": 1}                             resposta ao cancelar
+  voz          {"ligada": true}                             resposta ao voz
+  aviso        {"codigo": "tts", "mensagem": "..."}         ex.: voz indisponível, segue só em texto
   erro         {"mensagem": "..."}                          seguido de sua_vez (dá para seguir) ou de
   sessao_falhou {"status": "erro"|"encerrada"}              (a sessão acabou; comece outra)
 """
@@ -191,6 +195,14 @@ async def entrevista(ws: WebSocket) -> None:
                     resultado = await c.interviews.begin(sessao_id, estado, on_token=fala.on_token)
                     await fala.terminar(_falas_da_persona(resultado))
                     await _enviar_resultado(canal, resultado)
+                elif tipo == "voz":
+                    voz = c.voice if msg.get("ligada", True) else None
+                    canal.avisos.discard("tts")
+                    await canal.send("voz", ligada=voz is not None)
+                elif tipo == "cancelar":
+                    if sessao_id is not None:
+                        await c.interviews.cancel(sessao_id)
+                        await canal.send("cancelada", sessao_id=sessao_id)
                 elif tipo in ("audio", "texto", "encerrar"):
                     if sessao_id is None:
                         await canal.send("erro", mensagem="Comece a sessão antes de responder.")

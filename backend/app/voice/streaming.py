@@ -42,9 +42,10 @@ class Canal:
             await self._ws.send_json({"tipo": tipo, **dados})
 
     async def avisar_uma_vez(self, chave: str, mensagem: str) -> None:
+        """Avisa uma vez por problema; `chave` vai como `codigo`, para a tela tirar o aviso quando resolver."""
         if chave not in self.avisos:
             self.avisos.add(chave)
-            await self.send("aviso", mensagem=mensagem)
+            await self.send("aviso", codigo=chave, mensagem=mensagem)
 
 
 class FalaEmStreaming:
@@ -88,10 +89,12 @@ class FalaEmStreaming:
                 fala = None
             if fala is None:
                 self._sem_voz = True  # as próximas frases deste turno nem tentam
+                motivo = getattr(self._voz, "ultima_falha_tts", None)
                 await self._canal.avisar_uma_vez(
-                    "tts", "A voz da persona está indisponível agora; a fala segue só em texto. "
-                           "Confira a chave da DeepInfra ou o Kokoro local.")
+                    "tts", f"A persona está sem voz{f' ({motivo})' if motivo else ''}. Dá para seguir só com o texto, "
+                           "desligar a voz ou recomeçar a sessão.")
                 continue
+            self._canal.avisos.discard("tts")  # voltou: se cair de novo, avisa de novo
             if self.primeiro_audio_ms is None:
                 self.primeiro_audio_ms = ms_desde(self._t0)
             self.provedor_tts = fala.provider

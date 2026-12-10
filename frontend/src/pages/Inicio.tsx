@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { api, dataCurta, Etapa, mensagemDeErro, NOME_ETAPA, Perfil, ResumoRevisao, Saude, SessaoResumo } from "../api";
+import { api, dataCurta, Etapa, mensagemDeErro, NOME_ETAPA, NOME_STATUS, Perfil, ResumoRevisao, Saude, SessaoResumo, TesteVoz } from "../api";
 import { ir } from "../lib/nav";
 
 const ETAPAS: { id: Etapa; titulo: string; quem: string; descricao: string }[] = [
@@ -14,10 +14,6 @@ function Avisos({ saude }: { saude: Saude }) {
   const precisa = new Set(Object.values(saude.modelos).map((m) => m.provedor));
   if (precisa.has("openai") && !saude.chaves_llm.openai) avisos.push("Falta OPENAI_API_KEY no .env: a entrevista não começa.");
   if (precisa.has("anthropic") && !saude.chaves_llm.anthropic) avisos.push("Falta ANTHROPIC_API_KEY no .env para os modelos Claude.");
-  const sttNuvem = saude.stt.disponiveis.filter((p) => p !== "local");
-  const ttsNuvem = saude.tts.disponiveis.filter((p) => p !== "local");
-  if (sttNuvem.length === 0) avisos.push("Sem STT na nuvem (DEEPGRAM_API_KEY ou GROQ_API_KEY): a voz só funciona com o whisper-server local ligado.");
-  if (ttsNuvem.length === 0) avisos.push("Sem TTS na nuvem (DEEPINFRA_API_KEY): a persona só fala com o Kokoro local ligado.");
   if (avisos.length === 0) return null;
   return (
     <div className="aviso-caixa">
@@ -28,10 +24,39 @@ function Avisos({ saude }: { saude: Saude }) {
   );
 }
 
+function EstadoDaVoz({ teste, testando, onTestar }: { teste: TesteVoz | null; testando: boolean; onTestar: () => void }) {
+  if (!teste) return <p className="quieto pequeno">{testando ? "Testando a voz…" : ""}</p>;
+  const linha = (rotulo: string, ok: boolean, provs: TesteVoz["tts"], seFalhar: string) => {
+    const pronto = provs.find((p) => p.ok);
+    return (
+      <li className={ok ? "ok" : "falha"}>
+        <strong>{rotulo}:</strong>{" "}
+        {ok
+          ? `pronta (${pronto?.nome})`
+          : `${seFalhar} — ${provs.length ? provs.map((p) => `${p.nome}: ${p.detalhe}`).join("; ") : "nenhum provedor no .env"}`}
+      </li>
+    );
+  };
+  return (
+    <ul className="estado-voz">
+      {linha("Voz da persona", teste.tts_ok, teste.tts, "indisponível, a persona fala só em texto")}
+      {linha("Transcrição da sua fala", teste.stt_ok, teste.stt, "indisponível, responda digitando")}
+      <li>
+        <button className="link" disabled={testando} onClick={onTestar}>
+          {testando ? "Testando…" : "Testar a voz de novo"}
+        </button>
+      </li>
+    </ul>
+  );
+}
+
 export function Inicio() {
   const [etapa, setEtapa] = useState<Etapa>("rh");
   const [temas, setTemas] = useState(4);
   const [voz, setVoz] = useState(true);
+  const [vozTocada, setVozTocada] = useState(false); // depois que você mexe, o teste não muda a sua escolha
+  const [testeVoz, setTesteVoz] = useState<TesteVoz | null>(null);
+  const [testando, setTestando] = useState(false);
   const [saude, setSaude] = useState<Saude | null>(null);
   const [perfil, setPerfil] = useState<Perfil | null>(null);
   const [revisao, setRevisao] = useState<ResumoRevisao | null>(null);
@@ -43,7 +68,22 @@ export function Inicio() {
     api.perfil().then(setPerfil).catch(() => setPerfil(null));
     api.resumoRevisao().then(setRevisao).catch(() => setRevisao(null));
     api.sessoes().then(setSessoes).catch(() => setSessoes([]));
+    testarVoz(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function testarVoz(forcar: boolean) {
+    setTestando(true);
+    api
+      .vozTeste(forcar)
+      .then((t) => setTesteVoz(t))
+      .catch(() => setTesteVoz(null))
+      .finally(() => setTestando(false));
+  }
+
+  useEffect(() => {
+    if (testeVoz && !vozTocada) setVoz(testeVoz.tts_ok);
+  }, [testeVoz, vozTocada]);
 
   const ativas = sessoes.filter((s) => s.status === "ativa");
 
@@ -90,9 +130,18 @@ export function Inicio() {
             </select>
           </label>
           <label className="check">
-            <input type="checkbox" checked={voz} onChange={(ev) => setVoz(ev.target.checked)} /> Persona fala em voz alta
+            <input
+              type="checkbox"
+              checked={voz}
+              onChange={(ev) => {
+                setVozTocada(true);
+                setVoz(ev.target.checked);
+              }}
+            />{" "}
+            Persona fala em voz alta
           </label>
         </div>
+        <EstadoDaVoz teste={testeVoz} testando={testando} onTestar={() => testarVoz(true)} />
         <button className="primario grande" onClick={() => ir(`/sessao?etapa=${etapa}&temas=${temas}&voz=${voz ? 1 : 0}`)}>
           Começar entrevista
         </button>
@@ -136,7 +185,7 @@ export function Inicio() {
                   {dataCurta(s.iniciada_em)} · {NOME_ETAPA[s.etapa ?? ""] ?? s.etapa}
                 </a>{" "}
                 <span className="quieto">
-                  {s.status === "encerrada" ? `${s.veredito ?? ""} ${s.nota_geral != null ? s.nota_geral.toFixed(1).replace(".", ",") : ""}` : s.status === "ativa" ? "aberta" : "parou com erro"}
+                  {s.status === "encerrada" ? `${s.veredito ?? ""} ${s.nota_geral != null ? s.nota_geral.toFixed(1).replace(".", ",") : ""}` : NOME_STATUS[s.status] ?? s.status}
                 </span>
               </li>
             ))}
