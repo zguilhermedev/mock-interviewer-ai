@@ -17,7 +17,7 @@ Precisa de Docker Desktop e de uma chave da [OpenAI](https://platform.openai.com
    ```bash
    docker compose run --rm api python -m app.importer.run
    ```
-4. Abra http://localhost:8000, escolha a etapa e comece. A documentação da API fica em http://localhost:8000/docs.
+4. Abra http://localhost:8010, escolha a etapa e comece. A documentação da API fica em http://localhost:8010/docs.
 
 Para validar tudo de uma vez (build, saúde da API, importação, testes e, com `-E2E`, uma entrevista curta), rode `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1`. O resultado fica em `data\validacao.log`.
 

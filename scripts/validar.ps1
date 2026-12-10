@@ -1,11 +1,15 @@
-<#
+﻿<#
   Valida a stack no Docker e grava tudo em data\validacao.log (o Claude lê esse arquivo).
 
   Uso, na pasta do projeto:
     powershell -ExecutionPolicy Bypass -File scripts\validar.ps1
     powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E   # também faz uma entrevista curta (precisa da OPENAI_API_KEY, custa uns US$ 0,10)
 #>
-param([switch]$E2E)
+param([switch]$E2E, [int]$Porta = 8010)
+
+# Acentos e a saída do Docker em UTF-8 (o arquivo é salvo com BOM para o PowerShell 5.1 ler certo)
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
 
 $ErrorActionPreference = "Continue"
 Set-Location (Split-Path $PSScriptRoot -Parent)
@@ -26,7 +30,7 @@ function Etapa([string]$titulo, [scriptblock]$comando) {
 }
 
 function Api([string]$metodo, [string]$caminho, $corpo = $null) {
-    $params = @{ Method = $metodo; Uri = "http://localhost:8000$caminho"; TimeoutSec = 180 }
+    $params = @{ Method = $metodo; Uri = "http://localhost:$Porta$caminho"; TimeoutSec = 180 }
     if ($corpo) { $params.Body = ($corpo | ConvertTo-Json); $params.ContentType = "application/json" }
     Invoke-RestMethod @params
 }
@@ -35,6 +39,10 @@ if (-not (Test-Path .env)) {
     Copy-Item .env.example .env
     Escreve ".env criado a partir do .env.example (sem chaves). Cole a OPENAI_API_KEY nele."
 }
+
+$linhaPorta = (Get-Content .env -ErrorAction SilentlyContinue | Where-Object { $_ -match "^API_PORT=(\d+)" } | Select-Object -First 1)
+if ($linhaPorta -and -not $PSBoundParameters.ContainsKey("Porta")) { $Porta = [int]($linhaPorta -replace "^API_PORT=", "") }
+Escreve "Porta do app: $Porta"
 
 Etapa "Docker" { docker version --format "cliente {{.Client.Version}}, servidor {{.Server.Version}}" }
 Etapa "Build e subida" { docker compose --progress plain up -d --build }

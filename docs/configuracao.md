@@ -59,6 +59,10 @@ Se o provedor escolhido falhar, o app tenta o próximo. No aviso de orçamento (
 
 O provedor sai do nome do modelo: `claude-*` usa a Anthropic, o resto a OpenAI (ADR 0006). Para usar o Claude: `claude-sonnet-5-5`, `claude-sonnet-5-5` e `claude-haiku-5-5`. Todo modelo usado precisa ter preço em `config/precos.yaml`; sem preço, o custo não é contado e o log avisa.
 
+## Porta
+
+`API_PORT` (padrão `8010`) é a porta do app no seu PC. Se estiver ocupada, troque e rode `docker compose up -d` de novo.
+
 ## Importação
 
 `BOT_INTERVIEWER_DIR` aponta para a pasta do bot-interviewer, relativa ao `docker-compose.yml` (padrão `../../bot-interviewer`). O importador lê `perfil/perfil.md`, os currículos, `processos/*/processo.md` e `flashcards/baralho.json`. Pode rodar de novo: atualiza em vez de duplicar.
