@@ -22,6 +22,14 @@ from app.models import Turno
 log = logging.getLogger(__name__)
 
 
+def fluencia_do_turno(t: Turno) -> dict[str, Any] | None:
+    """Métricas medidas no áudio da resposta; None quando a resposta foi digitada."""
+    if t.duracao_s is None:
+        return None
+    return {"duracao_s": round(t.duracao_s, 1), "palavras_por_minuto": t.palavras_por_minuto,
+            "pausas_longas": t.pausas_longas, "fillers_por_minuto": t.fillers_por_minuto}
+
+
 class AnalysisRunner:
     def __init__(self, llm: LLM, prompts: Prompts, sm: async_sessionmaker[AsyncSession]) -> None:
         self._llm = llm
@@ -59,4 +67,4 @@ class AnalysisRunner:
             turnos = (await db.scalars(
                 select(Turno).where(Turno.sessao_id == sessao_id, Turno.falante == "candidato").order_by(Turno.ordem)
             )).all()
-        return [{"resposta_n": i + 1, "analise": t.analise} for i, t in enumerate(turnos)]
+        return [{"resposta_n": i + 1, "analise": t.analise, "fluencia": fluencia_do_turno(t)} for i, t in enumerate(turnos)]

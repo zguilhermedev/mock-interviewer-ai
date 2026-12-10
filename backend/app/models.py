@@ -175,6 +175,21 @@ class Revisao(Base):
     cartao: Mapped[Cartao] = relationship(back_populates="revisoes")
 
 
+class LatenciaTurno(Base):
+    """Tempos de cada turno por voz, para medir a meta de 3,5 s (tabela nova da fase 1)."""
+
+    __tablename__ = "latencia_turno"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    sessao_id: Mapped[int] = mapped_column(ForeignKey("sessao.id", ondelete="CASCADE"), index=True)
+    criado_em: Mapped[datetime] = _agora()
+    stt_ms: Mapped[int | None] = mapped_column(Integer)
+    primeiro_token_ms: Mapped[int | None] = mapped_column(Integer)
+    primeiro_audio_ms: Mapped[int | None] = mapped_column(Integer)
+    total_ms: Mapped[int | None] = mapped_column(Integer)
+    provedor_stt: Mapped[str | None] = mapped_column(String(60))
+    provedor_tts: Mapped[str | None] = mapped_column(String(60))
+
+
 class Uso(Base):
     """Uma linha por chamada paga (ou local, com custo zero). Base do controle de orçamento."""
 

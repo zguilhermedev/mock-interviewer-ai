@@ -14,6 +14,8 @@ ESFORCO_OPENAI: dict[str, str] = {
     "analise": "low",
     "planejar": "low",
     "avaliacao": "medium",
+    "consolidar": "low",
+    "revisao": "low",
 }
 # Folga de tokens de saída para o raciocínio, que a OpenAI cobra como saída e conta no limite.
 FOLGA_RACIOCINIO = 8000

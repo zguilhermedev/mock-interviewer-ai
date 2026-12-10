@@ -1,0 +1,22 @@
+{
+  "name": "mock-interviewer-web",
+  "private": true,
+  "version": "0.2.0",
+  "type": "module",
+  "description": "Tela do Mock Interviewer AI: entrevista por voz, relatório, revisão e histórico.",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.0",
+    "marked": "^18.0.0",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "typescript": "^5.9.0"
+  }
+}

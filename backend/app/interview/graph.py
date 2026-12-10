@@ -26,6 +26,7 @@ from app.interview.schemas import Decisao, Plano
 from app.llm import LLM
 
 MAX_FOLLOWUPS = 2
+PERSONA_NODES = ("perguntar", "encerrar_entrevista")  # nós cujo texto vai para o candidato (streaming e TTS)
 COMANDOS_FIM = {"end interview", "end the interview", "/end", "encerrar", "encerrar entrevista"}
 DESCRICAO_ETAPA = {
     "rh": "HR screening interview (career story, motivation, behavioral questions in STAR format, practical topics)",
@@ -120,8 +121,11 @@ def build_graph(deps: GraphDeps, checkpointer: Any):
             "abertura": (f"Open the interview: greet {state.get('nome', 'the candidate')}, introduce yourself in one "
                          f"sentence, give a one-sentence agenda, then ask the first main question: "
                          f"\"{tema['pergunta']}\""),
-            "followup": ("Ask exactly ONE follow-up question about the candidate's last answer, digging one level "
-                         "deeper (what exactly, how, why, what if it failed). Stay on the current topic."),
+            "followup": ("Ask exactly ONE follow-up question about the candidate's last answer. Do NOT repeat or "
+                         "rephrase your previous question. Change the angle: ask for a specific example, the "
+                         "candidate's own part, the reason behind a decision, the result, or what they would do "
+                         "differently. If the last answer did not address your question, briefly and politely say so "
+                         "and ask for one concrete example instead. Stay on the current topic."),
             "proximo": (f"Acknowledge briefly and neutrally, transition naturally, and ask the next main question: "
                         f"\"{tema['pergunta']}\""),
         }
@@ -180,7 +184,8 @@ def build_graph(deps: GraphDeps, checkpointer: Any):
             plano=json.dumps(state.get("plano", []), ensure_ascii=False, indent=1),
             data=date.today().isoformat())
         pedido = (f"TRANSCRIPT\n\n{transcript(state.get('mensagens', []))}\n\n"
-                  f"PER-ANSWER ENGLISH ANALYSIS (JSON)\n\n{json.dumps(analises, ensure_ascii=False, indent=1)}")
+                  f"PER-ANSWER ENGLISH ANALYSIS AND FLUENCY MEASURED FROM AUDIO (JSON; fluency is null for typed "
+                  f"answers)\n\n{json.dumps(analises, ensure_ascii=False, indent=1)}")
         md = await deps.llm.chat(papel="avaliacao", system=system, history=[HumanMessage(content=pedido)],
                                  sessao_id=state["sessao_id"], max_tokens=4000, temperature=0.2,
                                  allow_when_blocked=True)

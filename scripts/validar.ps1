@@ -3,7 +3,10 @@
 
   Uso, na pasta do projeto:
     powershell -ExecutionPolicy Bypass -File scripts\validar.ps1
-    powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E   # também faz uma entrevista curta (precisa da OPENAI_API_KEY, custa uns US$ 0,10)
+    powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E   # também faz entrevistas curtas (precisa da OPENAI_API_KEY, custa uns US$ 0,20)
+
+  Com chaves de voz no .env (Deepgram ou Groq para STT, DeepInfra para TTS), testa a voz também; com -E2E,
+  faz uma entrevista inteira por WebSocket com respostas faladas (áudio gerado pelo TTS).
 #>
 param([switch]$E2E, [int]$Porta = 8010)
 
@@ -53,12 +56,22 @@ Escreve "Porta do app: $Porta"
 Etapa "Docker" { docker version --format "cliente {{.Client.Version}}, servidor {{.Server.Version}}" }
 Etapa "Build e subida" { docker compose --progress plain up -d --build }
 
-Etapa "Saúde da API" {
-    $saude = $null
-    for ($i = 0; $i -lt 60 -and -not $saude; $i++) {
-        try { $saude = Api GET "/api/saude" } catch { Start-Sleep -Seconds 2 }
-    }
-    if ($saude) { $saude | ConvertTo-Json -Depth 5 } else { "A API não respondeu em 2 minutos." }
+$saude = $null
+for ($i = 0; $i -lt 60 -and -not $saude; $i++) {
+    try { $saude = Api GET "/api/saude" } catch { Start-Sleep -Seconds 2 }
+}
+Etapa "Saúde da API" { if ($saude) { $saude | ConvertTo-Json -Depth 5 } else { "A API não respondeu em 2 minutos." } }
+$temVoz = $saude -and (@($saude.stt.disponiveis | Where-Object { $_ -ne "local" }).Count -gt 0) -and
+          (@($saude.tts.disponiveis | Where-Object { $_ -ne "local" }).Count -gt 0)
+Escreve "Voz na nuvem configurada: $temVoz"
+
+Etapa "Tela do app" {
+    try {
+        $html = (Invoke-WebRequest -Uri "http://localhost:$Porta/" -UseBasicParsing -TimeoutSec 30).Content
+        if ($html -match 'id="root"') { "index.html do app React: ok" } else { "ATENÇÃO: / devolveu a página antiga (o build da tela não entrou na imagem)" }
+        $js = Invoke-WebRequest -Uri "http://localhost:$Porta/assets/app.js" -UseBasicParsing -TimeoutSec 30
+        "app.js: $([math]::Round($js.RawContentLength / 1024)) KB"
+    } catch { "Erro: $($_.Exception.Message)" }
 }
 
 Etapa "Importação do bot-interviewer" { docker compose run --rm api python -m app.importer.run }
@@ -66,6 +79,9 @@ Etapa "Perfil importado" { try { Api GET "/api/perfil" | ConvertTo-Json } catch 
 Etapa "Gasto do mês" { try { Api GET "/api/uso/mes" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }
 Etapa "Testes unitários no contêiner" {
     docker compose run --rm --no-deps api sh -c "pip install -q pytest >/dev/null 2>&1; python -m pytest -q"
+}
+if ($temVoz) {
+    Etapa "Voz: cada provedor sintetiza e transcreve uma frase" { docker compose exec -T api python -m app.voice.check }
 }
 
 if ($E2E) {
@@ -92,6 +108,17 @@ if ($E2E) {
             "turnos salvos: $($d.turnos.Count); respostas com análise: $(($d.turnos | Where-Object { $_.analise }).Count); veredito: $($d.veredito); nota: $($d.nota_geral)"
             Api GET "/api/uso/mes" | ConvertTo-Json
         } catch { "Erro: $($_.Exception.Message) $($_.ErrorDetails.Message)" }
+    }
+    Etapa "Sessão por WebSocket, respostas digitadas" { docker compose exec -T api python -m app.smoke_ws }
+    if ($temVoz) {
+        Etapa "Sessão por WebSocket, respostas faladas e persona com voz" { docker compose exec -T api python -m app.smoke_ws --voz }
+    }
+    Etapa "Revisão: fila e resumo" {
+        try {
+            $resumo = Api GET "/api/revisao/resumo"
+            "na fila hoje: $($resumo.na_fila_hoje); cartões de inglês: $($resumo.total.ingles); de Q&A: $($resumo.total.qa)"
+            $resumo.erros_frequentes | Select-Object -First 5 | ForEach-Object { "  $($_.vezes)x $($_.regra)" }
+        } catch { "Erro: $($_.Exception.Message)" }
     }
 }
 

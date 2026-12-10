@@ -26,7 +26,7 @@ class Settings(BaseSettings):
     tts_provider: Literal["deepinfra", "local"] = "deepinfra"
     kokoro_base_url: str = "http://host.docker.internal:8880/v1"
     whisper_server_url: str = "http://host.docker.internal:8080"
-    deepinfra_tts_base_url: str = "https://api.deepinfra.com/v1/openai"
+    deepinfra_tts_base_url: str = "https://api.deepinfra.com/v1"
     deepinfra_tts_model: str = "hexgrad/Kokoro-82M"
     voz_emma: str = "af_heart"
     voz_david: str = "am_michael"

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import date, datetime
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -37,6 +37,10 @@ class TurnoOut(BaseModel):
     falante: str
     texto: str
     analise: dict | None = None
+    duracao_s: float | None = None
+    palavras_por_minuto: float | None = None
+    pausas_longas: int | None = None
+    fillers_por_minuto: float | None = None
 
 
 class SessaoResumo(BaseModel):
@@ -54,6 +58,10 @@ class SessaoResumo(BaseModel):
 class SessaoDetalhe(SessaoResumo):
     turnos: list[TurnoOut]
     avaliacao_md: str | None = None
+    fluencia: dict | None = None  # médias das respostas faladas
+    latencia: dict | None = None  # mediana e p90 de cada etapa do turno por voz
+    cartoes_criados: int = 0
+    custo_usd: float = 0.0
 
 
 class UsoMes(BaseModel):
@@ -71,3 +79,30 @@ class PerfilOut(BaseModel):
     mercado_alvo: str | None
     fonte: str | None
     atualizado_em: datetime
+
+
+class CartaoFila(BaseModel):
+    id: int
+    tipo: str
+    tema: str
+    caixa: int
+    proxima: date
+    erros: int
+
+
+class ExercicioOut(BaseModel):
+    cartao_id: int
+    tipo: str
+    tema: str
+    enunciado: str
+    variante: bool
+    esperado: str | None
+    caixa: int
+    dificil: bool
+
+
+class RespostaRevisao(BaseModel):
+    resposta: str | None = Field(default=None, max_length=4000)
+    nota: Literal["errei", "parcial", "bom", "facil"] | None = None
+    enunciado: str | None = Field(default=None, max_length=2000)  # o da variante, quando houve
+    esperado: str | None = Field(default=None, max_length=2000)

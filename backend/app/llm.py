@@ -20,7 +20,7 @@ from app.providers import openai_effort, openai_max_tokens, provider_for
 from app.usage import UsageRecorder
 
 log = logging.getLogger(__name__)
-Papel = Literal["persona", "planejar", "decidir", "analise", "avaliacao"]
+Papel = Literal["persona", "planejar", "decidir", "analise", "avaliacao", "consolidar", "revisao"]
 M = TypeVar("M", bound=BaseModel)
 
 
@@ -81,8 +81,9 @@ class LLM:
         from langchain_openai import ChatOpenAI
 
         # Os modelos de raciocínio da OpenAI não aceitam temperature: fica o padrão do modelo.
+        # stream_usage: com a persona em streaming, a OpenAI só manda os tokens gastos se pedirmos.
         kwargs: dict[str, Any] = {"model": model, "api_key": self._s.openai_api_key, "max_retries": 2,
-                                  "max_tokens": openai_max_tokens(papel, max_tokens)}
+                                  "max_tokens": openai_max_tokens(papel, max_tokens), "stream_usage": True}
         if esforco := openai_effort(papel):
             kwargs["reasoning_effort"] = esforco
         return ChatOpenAI(**kwargs)

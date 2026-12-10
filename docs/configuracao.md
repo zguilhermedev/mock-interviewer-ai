@@ -15,6 +15,15 @@ Tudo vem do `.env` (copie de `.env.example`). Comentários sempre em linha próp
 
 ## Voz
 
+### Chaves de voz na nuvem (o caminho mais curto)
+
+1. **Deepgram (STT):** crie a conta em console.deepgram.com, abra *API Keys* → *Create a New API Key*, dê um nome e copie a chave (ela só aparece uma vez). A conta nova vem com US$ 200 de crédito, que dá para anos de treino.
+2. **DeepInfra (TTS):** crie a conta em deepinfra.com, abra *Dashboard* → *API Keys* e copie a chave. Pode pedir um cartão para liberar o uso; o Kokoro custa US$ 0,99 por milhão de caracteres (centavos por mês).
+3. Cole no `.env`, cada uma na sua linha: `DEEPGRAM_API_KEY=...` e `DEEPINFRA_API_KEY=...`.
+4. Reinicie o app (`docker compose up -d`) e teste: `docker compose exec api python -m app.voice.check`.
+
+Alternativa para o STT: `GROQ_API_KEY` (console.groq.com) com `STT_PROVIDER=groq`. Sem nenhuma chave de voz, o app funciona por texto.
+
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `STT_PROVIDER` | `deepgram` | Primeiro STT a tentar: `deepgram`, `groq` ou `local`. Os outros com credencial ficam de reserva. |
@@ -23,6 +32,8 @@ Tudo vem do `.env` (copie de `.env.example`). Comentários sempre em linha próp
 | `WHISPER_SERVER_URL` | `http://host.docker.internal:8080` | whisper-server nativo no Windows. |
 | `VOZ_EMMA`, `VOZ_DAVID`, `VOZ_SARAH` | `af_heart`, `am_michael`, `af_sarah` | Vozes do Kokoro por persona. |
 | `VOZ_VELOCIDADE` | `0.9` | Um pouco mais lento que o normal, como nas skills. |
+| `DEEPINFRA_TTS_BASE_URL` | `https://api.deepinfra.com/v1` | Endpoint compatível com o `/audio/speech` da OpenAI. Só mude se o teste de voz der 404. |
+| `DEEPINFRA_TTS_MODEL` | `hexgrad/Kokoro-82M` | Modelo de TTS na DeepInfra. |
 
 Se o provedor escolhido falhar, o app tenta o próximo. No aviso de orçamento (80%), o local passa à frente.
 
@@ -52,7 +63,7 @@ Se o provedor escolhido falhar, o app tenta o próximo. No aviso de orçamento (
 | --- | --- | --- |
 | `MODEL_PERSONA` | `gpt-6.1-terra` | Emma e David. No aviso de orçamento, passa para `MODEL_RAPIDO`. |
 | `MODEL_AVALIACAO` | `gpt-6.1-sol` | Plano da entrevista e avaliação final. |
-| `MODEL_RAPIDO` | `gpt-6-luna` | Análise de cada resposta e decisão de follow-up. |
+| `MODEL_RAPIDO` | `gpt-6-luna` | Análise de cada resposta, decisão de follow-up, agrupamento dos erros e correção da revisão. |
 | `MONTHLY_BUDGET_USD` | `10` | Teto mensal, somando LLM e voz. |
 | `BUDGET_WARN_FRACTION` | `0.8` | A partir desta fração do teto, o app economiza. |
 | `TIMEZONE` | `America/Fortaleza` | Fuso usado para saber quando o mês vira. |

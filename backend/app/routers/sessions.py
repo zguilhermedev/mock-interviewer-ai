@@ -1,15 +1,17 @@
-"""Sessões de entrevista por texto (fase 0). A voz entra na fase 1, pelo WebSocket."""
+"""Sessões de entrevista por REST (texto). A sessão por voz usa o WebSocket em routers/ws.py."""
 
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import selectinload
 
 from app.container import Container
 from app.interview.service import SessionClosedError, SessionNotFoundError, TurnResult
 from app.llm import BudgetExceededError
-from app.models import Sessao
+from app.fluency_summary import media_fluencia
+from app.latency import resumo as resumo_latencia
+from app.models import Cartao, LatenciaTurno, Sessao, Uso
 from app.routers.deps import container
 from app.schemas import IniciarSessao, Mensagem, Resposta, ResultadoTurno, SessaoDetalhe, SessaoResumo, TurnoOut
 
@@ -62,16 +64,27 @@ async def listar(c: Container = Depends(container)) -> list[SessaoResumo]:
                          nota_geral=s.avaliacao.nota_geral if s.avaliacao else None) for s in sessoes]
 
 
-@router.get("/{sessao_id}", response_model=SessaoDetalhe, summary="Transcrição, análises e avaliação")
+@router.get("/{sessao_id}", response_model=SessaoDetalhe, summary="Transcrição, análises, avaliação e métricas")
 async def detalhe(sessao_id: int, c: Container = Depends(container)) -> SessaoDetalhe:
     async with c.sm() as db:
         s = await db.scalar(select(Sessao).where(Sessao.id == sessao_id)
                             .options(selectinload(Sessao.turnos), selectinload(Sessao.avaliacao)))
-    if s is None:
-        raise HTTPException(status_code=404, detail="Sessão não encontrada")
+        if s is None:
+            raise HTTPException(status_code=404, detail="Sessão não encontrada")
+        latencias = (await db.scalars(select(LatenciaTurno).where(LatenciaTurno.sessao_id == sessao_id))).all()
+        cartoes = await db.scalar(select(func.count()).select_from(Cartao)
+                                  .where(Cartao.fonte == f"entrevista {sessao_id}"))
+        custo = await db.scalar(select(func.coalesce(func.sum(Uso.custo_usd), 0.0)).where(Uso.sessao_id == sessao_id))
+    turnos = [TurnoOut(ordem=t.ordem, falante=t.falante, texto=t.texto, analise=t.analise, duracao_s=t.duracao_s,
+                       palavras_por_minuto=t.palavras_por_minuto, pausas_longas=t.pausas_longas,
+                       fillers_por_minuto=t.fillers_por_minuto) for t in s.turnos]
     return SessaoDetalhe(
         id=s.id, tipo=s.tipo, etapa=s.etapa, persona=s.persona, status=s.status, iniciada_em=s.iniciada_em,
         encerrada_em=s.encerrada_em, veredito=s.avaliacao.veredito if s.avaliacao else None,
-        nota_geral=s.avaliacao.nota_geral if s.avaliacao else None,
-        turnos=[TurnoOut(ordem=t.ordem, falante=t.falante, texto=t.texto, analise=t.analise) for t in s.turnos],
-        avaliacao_md=s.avaliacao.relatorio_md if s.avaliacao else None)
+        nota_geral=s.avaliacao.nota_geral if s.avaliacao else None, turnos=turnos,
+        avaliacao_md=s.avaliacao.relatorio_md if s.avaliacao else None,
+        fluencia=media_fluencia(t.model_dump() for t in turnos if t.falante == "candidato"),
+        latencia=resumo_latencia(
+            {"stt_ms": x.stt_ms, "primeiro_token_ms": x.primeiro_token_ms, "primeiro_audio_ms": x.primeiro_audio_ms,
+             "total_ms": x.total_ms} for x in latencias) if latencias else None,
+        cartoes_criados=int(cartoes or 0), custo_usd=round(float(custo or 0.0), 4))

@@ -45,3 +45,11 @@ Para ganhar folga: `MODEL_AVALIACAO=gpt-6.1-terra` corta o custo da avaliação 
 ## Atualizar preços
 
 Edite `config/precos.yaml` e reinicie a API (`docker compose restart api`). Um modelo novo no `.env` sem preço na tabela gera erro no log e custo zero, então cadastre o preço antes de trocar de modelo.
+
+## Fase 1: o que a revisão e os erros custam
+
+- Agrupar os erros de uma sessão por regra: uma chamada ao modelo rápido, menos de US$ 0,001.
+- Corrigir um cartão de revisão com a IA: menos de US$ 0,0005. Dar a nota você mesmo não custa nada.
+- Frase nova para cartões da caixa 3 em diante: uma chamada curta ao modelo rápido.
+
+Uma revisão diária de 12 cartões corrigidos pela IA fica abaixo de US$ 0,20 por mês.

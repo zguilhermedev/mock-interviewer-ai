@@ -6,3 +6,5 @@ data/
 **/.ruff_cache
 **/.venv
 docs/
+**/node_modules
+frontend/dist

@@ -23,3 +23,20 @@ jobs:
         run: uv run pytest -q
       - name: Compilar todos os módulos
         run: uv run python -m compileall -q app
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Instalar dependências
+        run: npm install --no-audit --no-fund
+      - name: Tipos
+        run: npm run typecheck
+      - name: Build
+        run: npm run build

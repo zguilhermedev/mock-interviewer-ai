@@ -93,3 +93,14 @@ def test_parse_groq_e_whisper():
     w = parse_whisper({"text": "", "segments": [{"start": 0, "end": 3.1, "text": " Hi all ",
                                                   "words": [{"word": " Hi", "start": 0, "end": 0.3}]}]})
     assert (w.text, w.duration_s, w.words[0].text) == ("Hi all", 3.1, "Hi")
+
+
+def test_tts_aceita_audio_binario_ou_json_com_base64():
+    import base64
+
+    from app.voice.tts_openai_compat import audio_da_resposta
+
+    assert audio_da_resposta("audio/mpeg", b"ID3x") == (b"ID3x", "audio/mpeg")
+    assert audio_da_resposta("application/octet-stream", b"ID3x") == (b"ID3x", "audio/mpeg")
+    corpo = ('{"audio": "data:audio/wav;base64,' + base64.b64encode(b"RIFF").decode() + '"}').encode()
+    assert audio_da_resposta("application/json; charset=utf-8", corpo) == (b"RIFF", "audio/wav")

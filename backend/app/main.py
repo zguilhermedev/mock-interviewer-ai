@@ -8,13 +8,15 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
-from app.config import get_settings
+from app.config import REPO_ROOT, get_settings
 from app.container import build_container
-from app.routers import sessions, system
+from app.routers import review, sessions, system, ws
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
+FRONTEND = REPO_ROOT / "frontend" / "dist"  # gerado pelo build do Docker (npm run build)
 
 
 @asynccontextmanager
@@ -24,9 +26,13 @@ async def lifespan(app: FastAPI):
         yield
 
 
-app = FastAPI(title="Mock Interviewer AI", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="Mock Interviewer AI", version="0.2.0", lifespan=lifespan)
 app.include_router(sessions.router)
 app.include_router(system.router)
+app.include_router(review.router)
+app.include_router(ws.router)
+if (FRONTEND / "assets").is_dir():
+    app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")
 
 
 @app.exception_handler(Exception)
@@ -38,4 +44,12 @@ async def erro_inesperado(request: Request, exc: Exception) -> JSONResponse:
 
 @app.get("/", include_in_schema=False)
 async def index() -> FileResponse:
+    """O app React quando o build existe; senão, a página de teste da fase 0."""
+    app_react = FRONTEND / "index.html"
+    return FileResponse(app_react if app_react.is_file() else STATIC / "index.html")
+
+
+@app.get("/teste", include_in_schema=False)
+async def pagina_de_teste() -> FileResponse:
+    """Página simples da fase 0 (entrevista por texto via REST), útil para isolar problemas do app React."""
     return FileResponse(STATIC / "index.html")

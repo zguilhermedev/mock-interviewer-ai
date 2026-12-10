@@ -16,8 +16,11 @@ from app.interview.analysis import AnalysisRunner
 from app.interview.graph import GraphDeps, build_graph
 from app.interview.prompts import Prompts
 from app.interview.service import InterviewService
+from app.learning.review import ReviewService
+from app.learning.service import LearningService
 from app.llm import LLM
 from app.usage import UsageRecorder
+from app.voice.pipeline import VoicePipeline
 
 
 @dataclass
@@ -29,6 +32,9 @@ class Container:
     usage: UsageRecorder
     llm: LLM
     interviews: InterviewService
+    voice: VoicePipeline
+    learning: LearningService
+    review: ReviewService
 
 
 async def _checkpointer(settings: Settings, stack: AsyncExitStack) -> Any:
@@ -59,6 +65,8 @@ async def build_container(settings: Settings, stack: AsyncExitStack) -> Containe
 
     graph = build_graph(GraphDeps(llm=llm, prompts=prompts, coletar_analises=analysis.collect,
                                   orcamento_bloqueado=bloqueado), await _checkpointer(settings, stack))
-    interviews = InterviewService(graph, sm, usage, analysis, settings)
+    learning = LearningService(llm, prompts, sm, settings)
+    interviews = InterviewService(graph, sm, usage, analysis, settings, on_session_end=learning.agendar)
     return Container(settings=settings, sm=sm, pricing=pricing, prompts=prompts, usage=usage, llm=llm,
-                     interviews=interviews)
+                     interviews=interviews, voice=VoicePipeline(settings, pricing, usage), learning=learning,
+                     review=ReviewService(llm, prompts, sm, settings))
