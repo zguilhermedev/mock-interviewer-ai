@@ -6,6 +6,7 @@ from app.config import Settings
 from app.voice.base import SpeechToText, TextToSpeech
 from app.voice.fallback import FallbackSTT, FallbackTTS, ordered
 from app.voice.stt_deepgram import DeepgramSTT
+from app.voice.termos import carregar_termos
 from app.voice.stt_groq import GroqSTT
 from app.voice.stt_whispercpp import WhisperCppSTT
 from app.voice.tts_openai_compat import OpenAICompatibleTTS
@@ -14,12 +15,16 @@ from app.voice.tts_openai_compat import OpenAICompatibleTTS
 def available_stt(s: Settings) -> dict[str, SpeechToText]:
     provs: dict[str, SpeechToText] = {}
     if s.deepgram_api_key:
-        provs["deepgram"] = DeepgramSTT(s.deepgram_api_key)
+        provs["deepgram"] = DeepgramSTT(s.deepgram_api_key, termos=termos_tecnicos(s) if s.stt_termos_tecnicos else None)
     if s.groq_api_key:
         provs["groq"] = GroqSTT(s.groq_api_key)
     if s.whisper_server_url:
         provs["local"] = WhisperCppSTT(s.whisper_server_url)
     return provs
+
+
+def termos_tecnicos(s: Settings) -> list[str]:
+    return carregar_termos(s.config_dir / "termos_tecnicos.txt", s.stt_termos_extras)
 
 
 def available_tts(s: Settings) -> dict[str, TextToSpeech]:

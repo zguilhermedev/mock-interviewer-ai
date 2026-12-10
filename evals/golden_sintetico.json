@@ -1,0 +1,471 @@
+[
+ {
+  "chave": "sint:01",
+  "origem": "sintetico",
+  "pergunta": "Tell me about a time you had to deal with a production incident.",
+  "resposta": "Last year our payment service started timing out during a traffic spike. I joined the incident call, checked the dashboards and saw that the connection pool was exhausted. We increased the pool size as a short-term fix and, eventually, rewrote the retry logic so that failed requests backed off instead of piling up.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:02",
+  "origem": "sintetico",
+  "pergunta": "Why are you interested in this role?",
+  "resposta": "I've been working with backend systems for about six years, and over the last year I've been building small LLM applications on the side. This role combines both: it needs someone who understands distributed systems and can also ship features on top of language models. That's exactly where I want to grow.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:03",
+  "origem": "sintetico",
+  "pergunta": "How do you usually work with product managers?",
+  "resposta": "Actually, I enjoy that part of the job. I try to join the discovery meetings early, so I can point out technical risks before we commit to a deadline. In my current team, I assisted our product manager in breaking a big feature into smaller releases, which made planning much easier.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:04",
+  "origem": "sintetico",
+  "pergunta": "What would you do differently in that migration?",
+  "resposta": "Looking back, I would have invested in contract tests earlier. We found a few breaking changes only in staging, and that cost us almost a week. Had we tested the contracts from the start, we would have caught those issues in minutes.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:05",
+  "origem": "sintetico",
+  "pergunta": "How do you keep up with new technologies?",
+  "resposta": "I'm used to reading release notes and engineering blogs every week, and I usually build a small prototype when something looks promising. Most of the time the prototype is enough to decide whether it's worth bringing to the team.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:06",
+  "origem": "sintetico",
+  "pergunta": "What are your salary expectations?",
+  "resposta": "I'm open to discussing it, but based on my research for senior backend roles working remotely for companies abroad, I'm looking for something in the range you mentioned in the job description. Could you tell me how the compensation package is structured?",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:07",
+  "origem": "sintetico",
+  "pergunta": "How do you handle disagreements in code reviews?",
+  "resposta": "I try to keep the discussion about the code, not the person. If we still disagree after a couple of comments, I suggest a quick call, because it's usually faster than a long thread. When it depends on a team convention, we write it down so we don't have the same discussion again.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:08",
+  "origem": "sintetico",
+  "pergunta": "Can you describe a system you designed?",
+  "resposta": "I designed the notification service we use for payment events. It consumes messages from Kafka, deduplicates them using an idempotency key, and sends emails and push notifications. The data is stored in PostgreSQL, and we keep a dead-letter queue for events that fail more than three times.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:09",
+  "origem": "sintetico",
+  "pergunta": "Tell me about your current role.",
+  "resposta": "I work at a digital bank since 2025 as a backend engineer. My team is responsible for the payment services, and I am the person who makes the integrations with new providers.",
+  "erros_esperados": [
+   {
+    "trecho": "I work at a digital bank since 2025",
+    "correcao": "I've worked at a digital bank since 2025",
+    "tipo": "Tempo verbal",
+    "explicacao": "Com since, use o present perfect."
+   },
+   {
+    "trecho": "makes the integrations",
+    "correcao": "builds the integrations",
+    "tipo": "Collocation",
+    "explicacao": "Integração se 'builds' ou 'handles', não 'makes'."
+   }
+  ]
+ },
+ {
+  "chave": "sint:10",
+  "origem": "sintetico",
+  "pergunta": "Why are you looking for a new job?",
+  "resposta": "I pretend to work for a company abroad, because I want to improve my English and work with bigger teams. Actually I am working in a bank, and I like it, but I think it is the moment to grow.",
+  "erros_esperados": [
+   {
+    "trecho": "I pretend to work for a company abroad",
+    "correcao": "I intend to work for a company abroad",
+    "tipo": "Falso cognato",
+    "explicacao": "Pretend é fingir; pretender é intend ou plan."
+   },
+   {
+    "trecho": "Actually I am working in a bank",
+    "correcao": "Currently, I'm working at a bank",
+    "tipo": "Falso cognato",
+    "explicacao": "Actually é na verdade; atualmente é currently."
+   },
+   {
+    "trecho": "it is the moment to grow",
+    "correcao": "it's the right time to grow",
+    "tipo": "Collocation",
+    "explicacao": "'É o momento' em inglês é 'it's time' ou 'the right time'."
+   }
+  ]
+ },
+ {
+  "chave": "sint:11",
+  "origem": "sintetico",
+  "pergunta": "How do you deal with tight deadlines?",
+  "resposta": "Depends of the situation. Normally I discuss about the scope with the product owner and we cut what is not essential. I never do mistakes on purpose, but when we hurry, the quality falls.",
+  "erros_esperados": [
+   {
+    "trecho": "Depends of the situation",
+    "correcao": "It depends on the situation",
+    "tipo": "Preposição",
+    "explicacao": "Depend pede on (e o sujeito it)."
+   },
+   {
+    "trecho": "I discuss about the scope",
+    "correcao": "I discuss the scope",
+    "tipo": "Preposição",
+    "explicacao": "Discuss não leva about."
+   },
+   {
+    "trecho": "I never do mistakes",
+    "correcao": "I never make mistakes",
+    "tipo": "Collocation",
+    "explicacao": "Erro se faz com make: make a mistake."
+   }
+  ]
+ },
+ {
+  "chave": "sint:12",
+  "origem": "sintetico",
+  "pergunta": "What did you learn from that project?",
+  "resposta": "I learned that the communication is the most important part of a project. In the beginning we didn't talked enough with the other team, and we lost two weeks because of that.",
+  "erros_esperados": [
+   {
+    "trecho": "the communication is the most important part",
+    "correcao": "communication is the most important part",
+    "tipo": "Artigo",
+    "explicacao": "Substantivo abstrato em sentido geral não leva the."
+   },
+   {
+    "trecho": "we didn't talked enough",
+    "correcao": "we didn't talk enough",
+    "tipo": "Tempo verbal",
+    "explicacao": "Depois de didn't, o verbo fica na forma base."
+   }
+  ]
+ },
+ {
+  "chave": "sint:13",
+  "origem": "sintetico",
+  "pergunta": "Do you have any questions for us?",
+  "resposta": "Yes. How the team decides what goes to production? And what technologies you use for monitoring?",
+  "erros_esperados": [
+   {
+    "trecho": "How the team decides what goes to production?",
+    "correcao": "How does the team decide what goes to production?",
+    "tipo": "Pergunta/auxiliar",
+    "explicacao": "Pergunta no presente precisa do auxiliar does."
+   },
+   {
+    "trecho": "what technologies you use for monitoring?",
+    "correcao": "what technologies do you use for monitoring?",
+    "tipo": "Pergunta/auxiliar",
+    "explicacao": "Pergunta precisa do auxiliar do."
+   }
+  ]
+ },
+ {
+  "chave": "sint:14",
+  "origem": "sintetico",
+  "pergunta": "Tell me about yourself.",
+  "resposta": "I have 30 years and I am backend developer for six years. I worked with Java, Go and AWS, and in the last months I have studied AI engineering.",
+  "erros_esperados": [
+   {
+    "trecho": "I have 30 years",
+    "correcao": "I'm 30 years old",
+    "tipo": "Vocabulário",
+    "explicacao": "Idade em inglês se diz com to be: I'm 30."
+   },
+   {
+    "trecho": "I am backend developer for six years",
+    "correcao": "I've been a backend developer for six years",
+    "tipo": "Tempo verbal",
+    "explicacao": "Algo que continua até hoje pede present perfect; e falta o artigo a."
+   }
+  ]
+ },
+ {
+  "chave": "sint:15",
+  "origem": "sintetico",
+  "pergunta": "How do you make sure your code is reliable?",
+  "resposta": "I write unit tests for all the business rules and I make code review of every pull request. When some test fails in the pipeline, I prefer to fix it in the moment instead of skip it.",
+  "erros_esperados": [
+   {
+    "trecho": "I make code review of every pull request",
+    "correcao": "I review every pull request",
+    "tipo": "Collocation",
+    "explicacao": "Code review se faz com do, ou use o verbo review."
+   },
+   {
+    "trecho": "fix it in the moment",
+    "correcao": "fix it right away",
+    "tipo": "Collocation",
+    "explicacao": "'Na hora' é right away; in the moment é outra coisa."
+   },
+   {
+    "trecho": "instead of skip it",
+    "correcao": "instead of skipping it",
+    "tipo": "Outro",
+    "explicacao": "Depois de preposição, o verbo vai com -ing."
+   }
+  ]
+ },
+ {
+  "chave": "sint:16",
+  "origem": "sintetico",
+  "pergunta": "Describe a challenge you faced with a teammate.",
+  "resposta": "One colleague didn't agree with my design, so I explained him my reasons with a diagram. After that he understood and we finished the feature together. Now we are friends since then.",
+  "erros_esperados": [
+   {
+    "trecho": "I explained him my reasons",
+    "correcao": "I explained my reasons to him",
+    "tipo": "Preposição",
+    "explicacao": "Explain pede to antes da pessoa: explain something to someone."
+   },
+   {
+    "trecho": "Now we are friends since then",
+    "correcao": "We've been friends since then",
+    "tipo": "Tempo verbal",
+    "explicacao": "Com since, use o present perfect."
+   }
+  ]
+ },
+ {
+  "chave": "sint:17",
+  "origem": "sintetico",
+  "pergunta": "What is your experience with cloud?",
+  "resposta": "I work with AWS for four years. I used Lambda, SQS and DynamoDB in production, and I have certified in AWS last year.",
+  "erros_esperados": [
+   {
+    "trecho": "I work with AWS for four years",
+    "correcao": "I've worked with AWS for four years",
+    "tipo": "Tempo verbal",
+    "explicacao": "Algo que continua até hoje, com for, pede present perfect."
+   },
+   {
+    "trecho": "I have certified in AWS last year",
+    "correcao": "I got an AWS certification last year",
+    "tipo": "Tempo verbal",
+    "explicacao": "Com last year, use o passado simples; e o certificado se 'gets'."
+   }
+  ]
+ },
+ {
+  "chave": "sint:18",
+  "origem": "sintetico",
+  "pergunta": "How do you prioritize technical debt?",
+  "resposta": "We separate around twenty percent of each sprint for technical debt. The people in my team is very engaged with this, and the most of the time we can pay the debt before it becomes a problem.",
+  "erros_esperados": [
+   {
+    "trecho": "We separate around twenty percent",
+    "correcao": "We set aside around twenty percent",
+    "tipo": "Vocabulário",
+    "explicacao": "Reservar tempo é set aside; separate é separar coisas."
+   },
+   {
+    "trecho": "The people in my team is very engaged",
+    "correcao": "The people on my team are very engaged",
+    "tipo": "Concordância",
+    "explicacao": "People é plural: are."
+   },
+   {
+    "trecho": "the most of the time",
+    "correcao": "most of the time",
+    "tipo": "Artigo",
+    "explicacao": "A expressão é most of the time, sem the."
+   }
+  ]
+ },
+ {
+  "chave": "sint:19",
+  "origem": "sintetico",
+  "pergunta": "What do you know about our company?",
+  "resposta": "I read some informations about your products and I saw that you use a lot of softwares open source. I liked it because I contribute with open source too.",
+  "erros_esperados": [
+   {
+    "trecho": "some informations",
+    "correcao": "some information",
+    "tipo": "Concordância",
+    "explicacao": "Information não tem plural."
+   },
+   {
+    "trecho": "a lot of softwares open source",
+    "correcao": "a lot of open-source software",
+    "tipo": "Ordem das palavras",
+    "explicacao": "O adjetivo vem antes, e software não tem plural."
+   },
+   {
+    "trecho": "I contribute with open source",
+    "correcao": "I contribute to open source",
+    "tipo": "Preposição",
+    "explicacao": "Contribute pede to."
+   }
+  ]
+ },
+ {
+  "chave": "sint:20",
+  "origem": "sintetico",
+  "pergunta": "How do you handle feedback?",
+  "resposta": "I like to receive feedbacks because it helps me to improve. Last year my manager said that I should speak more in the meetings, and since then I am trying to share my ideas more.",
+  "erros_esperados": [
+   {
+    "trecho": "receive feedbacks",
+    "correcao": "receive feedback",
+    "tipo": "Concordância",
+    "explicacao": "Feedback não tem plural."
+   },
+   {
+    "trecho": "since then I am trying",
+    "correcao": "since then I've been trying",
+    "tipo": "Tempo verbal",
+    "explicacao": "Com since, use o present perfect continuous."
+   }
+  ]
+ },
+ {
+  "chave": "sint:21",
+  "origem": "sintetico",
+  "pergunta": "Tell me about a time you failed.",
+  "resposta": "In my first job I deployed a change in friday afternoon without telling anybody. The deploy broke the login and I stayed until midnight fixing it. If I would know the risk, I would wait until monday.",
+  "erros_esperados": [
+   {
+    "trecho": "in friday afternoon",
+    "correcao": "on Friday afternoon",
+    "tipo": "Preposição",
+    "explicacao": "Dias da semana pedem on."
+   },
+   {
+    "trecho": "If I would know the risk, I would wait",
+    "correcao": "If I had known the risk, I would have waited",
+    "tipo": "Tempo verbal",
+    "explicacao": "Hipótese sobre o passado: if + had known, would have + particípio."
+   }
+  ]
+ },
+ {
+  "chave": "sint:22",
+  "origem": "sintetico",
+  "pergunta": "Why should we hire you?",
+  "resposta": "Because I have a strong experience with payments and distributed systems, and I learn very fast. I am sure that I can help your team since the first week.",
+  "erros_esperados": [
+   {
+    "trecho": "I have a strong experience",
+    "correcao": "I have strong experience",
+    "tipo": "Artigo",
+    "explicacao": "Experience no sentido de vivência não leva a."
+   },
+   {
+    "trecho": "since the first week",
+    "correcao": "from the first week",
+    "tipo": "Preposição",
+    "explicacao": "A partir de é from; since é desde, com present perfect."
+   }
+  ]
+ },
+ {
+  "chave": "sint:23",
+  "origem": "sintetico",
+  "pergunta": "How do you approach learning a new codebase?",
+  "resposta": "First I read the README and run the project locally. Then I choose a small bug to fix, because it forces me to understand the flow. I also ask a lot of questions to the senior engineers, and it doesn't bother them.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:24",
+  "origem": "sintetico",
+  "pergunta": "Describe your ideal team.",
+  "resposta": "My ideal team is one where people trust each other and can disagree openly. I also appreciate when the team has clear goals, because it makes easier to prioritize the work.",
+  "erros_esperados": [
+   {
+    "trecho": "it makes easier to prioritize the work",
+    "correcao": "it makes it easier to prioritize the work",
+    "tipo": "Outro",
+    "explicacao": "Make + adjetivo + to pede o it: makes it easier to."
+   }
+  ]
+ },
+ {
+  "chave": "sint:25",
+  "origem": "sintetico",
+  "pergunta": "What was the impact of your last project?",
+  "resposta": "We reduced the latency of the payment API in forty percent, and the number of incidents decreased a lot. The business team was very happy because the clients stopped to complain.",
+  "erros_esperados": [
+   {
+    "trecho": "in forty percent",
+    "correcao": "by forty percent",
+    "tipo": "Preposição",
+    "explicacao": "Variação percentual pede by."
+   },
+   {
+    "trecho": "the clients stopped to complain",
+    "correcao": "the clients stopped complaining",
+    "tipo": "Outro",
+    "explicacao": "Stop + -ing é parar de fazer; stop + to é parar para fazer."
+   }
+  ]
+ },
+ {
+  "chave": "sint:26",
+  "origem": "sintetico",
+  "pergunta": "How long have you been at your current company?",
+  "resposta": "I've been there for about a year. I joined in 2025, right after finishing a migration project at my previous company, and I've worked on the payments team since then.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:27",
+  "origem": "sintetico",
+  "pergunta": "What do you do when you don't know the answer?",
+  "resposta": "I say clearly that I don't know, and I explain how I would find out. I don't like to invent an answer, because it's worse to lose the trust of the team than to lose a few minutes searching.",
+  "erros_esperados": []
+ },
+ {
+  "chave": "sint:28",
+  "origem": "sintetico",
+  "pergunta": "Tell me about a time you mentored someone.",
+  "resposta": "I helped a junior developer that had just arrived in the team. We did pair programming two times per week, and in three months she was doing her own code reviews.",
+  "erros_esperados": [
+   {
+    "trecho": "had just arrived in the team",
+    "correcao": "had just joined the team",
+    "tipo": "Collocation",
+    "explicacao": "Entrar num time é join the team."
+   }
+  ]
+ },
+ {
+  "chave": "sint:29",
+  "origem": "sintetico",
+  "pergunta": "Where do you see yourself in five years?",
+  "resposta": "I see myself working as a senior AI engineer, leading projects that use language models in production. I would like also to mentor other developers that are starting in this area.",
+  "erros_esperados": [
+   {
+    "trecho": "I would like also to mentor",
+    "correcao": "I would also like to mentor",
+    "tipo": "Ordem das palavras",
+    "explicacao": "Also vem antes do verbo principal: would also like."
+   }
+  ]
+ },
+ {
+  "chave": "sint:30",
+  "origem": "sintetico",
+  "pergunta": "What did you do last week?",
+  "resposta": "Last week I have finished the integration with the new provider and I made the documentation for the other teams.",
+  "erros_esperados": [
+   {
+    "trecho": "Last week I have finished",
+    "correcao": "Last week I finished",
+    "tipo": "Tempo verbal",
+    "explicacao": "Com last week, use o passado simples."
+   },
+   {
+    "trecho": "I made the documentation",
+    "correcao": "I wrote the documentation",
+    "tipo": "Collocation",
+    "explicacao": "Documentação se escreve: write the documentation."
+   }
+  ]
+ }
+]

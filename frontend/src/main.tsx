@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { api, UsoMes } from "./api";
+import { Golden } from "./pages/Golden";
 import { Historico } from "./pages/Historico";
 import { Inicio } from "./pages/Inicio";
 import { Relatorio } from "./pages/Relatorio";
@@ -58,6 +59,7 @@ function App() {
   else if (rota.pagina === "relatorio" && rota.id) conteudo = <Relatorio key={rota.id} id={rota.id} />;
   else if (rota.pagina === "revisao") conteudo = <Revisao />;
   else if (rota.pagina === "historico") conteudo = <Historico />;
+  else if (rota.pagina === "golden") conteudo = <Golden />;
   else conteudo = <Inicio />;
 
   return (
@@ -72,6 +74,7 @@ function App() {
               {link("", "Início")}
               {link("revisao", "Revisão")}
               {link("historico", "Histórico")}
+              {link("golden", "Golden set")}
             </nav>
           )}
           <Gasto />

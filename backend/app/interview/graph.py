@@ -23,6 +23,7 @@ from langgraph.types import interrupt
 
 from app.interview.prompts import Prompts
 from app.interview.schemas import Decisao, Plano
+from app.interview.topic import conversa_do_tema, diretriz_followup, perguntas_do_tema
 from app.llm import LLM
 
 MAX_FOLLOWUPS = 2
@@ -49,6 +50,8 @@ class InterviewState(TypedDict, total=False):
     plano: list[dict[str, str]]
     tema_idx: int
     followups: int
+    inicio_tema: int  # índice em mensagens da pergunta principal do tema atual
+    angulo: str  # o que o próximo follow-up deve explorar (vem do decidir)
     proxima_acao: str  # abertura | followup | proximo | encerrar | encerrado
     encerrar: bool
     mensagens: Annotated[list[dict[str, str]], operator.add]
@@ -112,7 +115,8 @@ def build_graph(deps: GraphDeps, checkpointer: Any):
             papel="planejar", system=system, history=[HumanMessage(content="Build the interview plan now.")],
             schema=Plano, sessao_id=state["sessao_id"])
         temas = [t.model_dump() for t in plano.temas][: state.get("max_temas", 5)]
-        return {"plano": temas, "tema_idx": 0, "followups": 0, "proxima_acao": "abertura"}
+        return {"plano": temas, "tema_idx": 0, "followups": 0, "inicio_tema": 0, "angulo": "",
+                "proxima_acao": "abertura"}
 
     async def perguntar(state: InterviewState) -> dict:
         acao = state.get("proxima_acao", "abertura")
@@ -121,11 +125,8 @@ def build_graph(deps: GraphDeps, checkpointer: Any):
             "abertura": (f"Open the interview: greet {state.get('nome', 'the candidate')}, introduce yourself in one "
                          f"sentence, give a one-sentence agenda, then ask the first main question: "
                          f"\"{tema['pergunta']}\""),
-            "followup": ("Ask exactly ONE follow-up question about the candidate's last answer. Do NOT repeat or "
-                         "rephrase your previous question. Change the angle: ask for a specific example, the "
-                         "candidate's own part, the reason behind a decision, the result, or what they would do "
-                         "differently. If the last answer did not address your question, briefly and politely say so "
-                         "and ask for one concrete example instead. Stay on the current topic."),
+            "followup": diretriz_followup(state.get("angulo", ""),
+                                          perguntas_do_tema(state.get("mensagens", []), state.get("inicio_tema", 0))),
             "proximo": (f"Acknowledge briefly and neutrally, transition naturally, and ask the next main question: "
                         f"\"{tema['pergunta']}\""),
         }
@@ -144,24 +145,21 @@ def build_graph(deps: GraphDeps, checkpointer: Any):
         if state.get("encerrar") or await deps.orcamento_bloqueado():
             return {"proxima_acao": "encerrar"}
         idx, fups = state["tema_idx"], state.get("followups", 0)
-        acao = "proximo"
         if fups < MAX_FOLLOWUPS:
-            msgs = state["mensagens"]
-            pergunta = next((m["texto"] for m in reversed(msgs) if m["papel"] == "entrevistador"), "")
-            resposta = next((m["texto"] for m in reversed(msgs) if m["papel"] == "candidato"), "")
             system = deps.prompts.render("decidir", etapa=DESCRICAO_ETAPA.get(state["etapa"], state["etapa"]),
                                          nivel_alvo=state.get("nivel_alvo", ""),
                                          objetivo=state["plano"][idx].get("objetivo", ""))
-            pedido = (f"Interviewer's last question:\n{pergunta}\n\nCandidate's answer:\n{resposta}\n\n"
+            pedido = (f"CONVERSATION ON THE CURRENT TOPIC SO FAR\n\n"
+                      f"{conversa_do_tema(state['mensagens'], state.get('inicio_tema', 0))}\n\n"
                       f"Follow-ups already asked on this topic: {fups} (maximum {MAX_FOLLOWUPS}).")
             d = await deps.llm.structured(papel="decidir", system=system, history=[HumanMessage(content=pedido)],
                                           schema=Decisao, sessao_id=state["sessao_id"], max_tokens=300)
-            acao = d.acao
-        if acao == "followup":
-            return {"proxima_acao": "followup", "followups": fups + 1}
+            if d.acao == "followup" and (d.angulo.strip() or d.respondeu):
+                return {"proxima_acao": "followup", "followups": fups + 1, "angulo": d.angulo}
         if idx + 1 >= len(state["plano"]):
             return {"proxima_acao": "encerrar"}
-        return {"proxima_acao": "proximo", "tema_idx": idx + 1, "followups": 0}
+        return {"proxima_acao": "proximo", "tema_idx": idx + 1, "followups": 0, "angulo": "",
+                "inicio_tema": len(state["mensagens"])}
 
     def rota(state: InterviewState) -> str:
         return "encerrar_entrevista" if state.get("proxima_acao") == "encerrar" else "perguntar"

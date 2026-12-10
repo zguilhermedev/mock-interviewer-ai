@@ -57,3 +57,8 @@ Uma revisão diária de 12 cartões corrigidos pela IA fica abaixo de US$ 0,20 p
 ## Voz da persona local
 
 Com o Kokoro do compose (padrão desde 10 dez), o TTS não custa nada: a estimativa mensal cai uns US$ 0,20 (a linha de TTS da tabela acima) em relação à voz toda na nuvem. A DeepInfra só entra se o Kokoro falhar e houver saldo na conta.
+
+## Fase 2: termos técnicos e evals
+
+- Termos técnicos na Deepgram (keyterm): +US$ 0,0013 por minuto de áudio, uns US$ 0,10 por mês no uso previsto. Sai do crédito inicial da Deepgram.
+- Uma rodada de evals (36 respostas, modelo rápido): cerca de US$ 0,01.

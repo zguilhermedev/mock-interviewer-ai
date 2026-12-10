@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker, create_async_engine
 from sqlalchemy.orm import DeclarativeBase
 
@@ -30,14 +29,13 @@ def sessionmaker() -> async_sessionmaker[AsyncSession]:
     return _sessionmaker
 
 
-async def create_schema() -> None:
-    """Cria as tabelas que faltam. Na fase 2 isto passa para migrações com Alembic."""
-    from app import models  # noqa: F401 - registra as tabelas no metadata
+async def create_schema(database_url: str) -> None:
+    """Aplica as migrações do Alembic (ver app/migrations.py). Roda numa thread: o Alembic é síncrono."""
+    import asyncio
 
-    assert _engine is not None
-    async with _engine.begin() as conn:
-        await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
-        await conn.run_sync(Base.metadata.create_all)
+    from app.migrations import aplicar
+
+    await asyncio.to_thread(aplicar, database_url)
 
 
 async def get_db() -> AsyncIterator[AsyncSession]:

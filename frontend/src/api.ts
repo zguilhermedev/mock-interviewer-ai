@@ -184,6 +184,37 @@ export interface ResumoRevisao {
   erros_frequentes: ErroFrequente[];
 }
 
+export interface ErroEsperado {
+  trecho: string;
+  correcao: string;
+  tipo: string;
+  explicacao: string;
+}
+
+export interface GoldenItem {
+  id: number;
+  chave: string;
+  origem: "sessao" | "sintetico";
+  pergunta: string;
+  resposta: string;
+  erros_esperados: ErroEsperado[];
+  status: "pendente" | "revisado" | "descartado";
+  observacao: string | null;
+}
+
+export const TIPOS_DE_ERRO = [
+  "Tempo verbal",
+  "Preposição",
+  "Artigo",
+  "Concordância",
+  "Ordem das palavras",
+  "Pergunta/auxiliar",
+  "Collocation",
+  "Falso cognato",
+  "Vocabulário",
+  "Outro",
+];
+
 export const api = {
   saude: () => req<Saude>("GET", "/api/saude"),
   uso: () => req<UsoMes>("GET", "/api/uso/mes"),
@@ -201,6 +232,10 @@ export const api = {
     corpo: { resposta?: string; nota?: Nota; enunciado?: string; esperado?: string | null },
   ) => req<ResultadoRevisao>("POST", `/api/revisao/cartoes/${id}/resposta`, corpo),
   desfazer: (id: number) => req<{ caixa: number }>("POST", `/api/revisao/cartoes/${id}/desfazer`),
+  golden: () => req<GoldenItem[]>("GET", "/api/golden"),
+  atualizarGolden: (id: number, corpo: { erros_esperados?: ErroEsperado[]; status?: GoldenItem["status"]; observacao?: string }) =>
+    req<GoldenItem>("PUT", `/api/golden/${id}`, corpo),
+  importarGolden: () => req<{ novos: number; atualizados: number; mantidos: number; avisos: string[] }>("POST", "/api/golden/importar"),
 };
 
 export const NOME_ETAPA: Record<string, string> = { rh: "RH", tecnica: "Técnica", final: "Final" };

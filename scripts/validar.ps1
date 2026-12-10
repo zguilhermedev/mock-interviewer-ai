@@ -91,6 +91,19 @@ Etapa "Voz: o que está pronto agora" {
 Etapa "Importação do bot-interviewer" { docker compose run --rm api python -m app.importer.run }
 Etapa "Perfil importado" { try { Api GET "/api/perfil" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }
 Etapa "Gasto do mês" { try { Api GET "/api/uso/mes" | ConvertTo-Json } catch { "Erro: $($_.Exception.Message)" } }
+Etapa "Migrações: versão do banco e um banco novo do zero" {
+    docker compose exec -T api alembic current
+    docker compose exec -T api alembic check
+    # Um banco vazio, migrado do zero, tem de bater com os modelos (é o que a demo pública vai usar).
+    docker compose exec -T db psql -U tutor -d tutor -q -c "DROP DATABASE IF EXISTS tutor_check" -c "CREATE DATABASE tutor_check"
+    docker compose exec -T -e DATABASE_URL=postgresql+psycopg://tutor:tutor@db:5432/tutor_check api sh -c "alembic upgrade head && alembic check"
+    docker compose exec -T db psql -U tutor -d tutor -q -c "DROP DATABASE IF EXISTS tutor_check"
+}
+
+Etapa "Golden set: importar (o que você já conferiu não muda)" {
+    docker compose exec -T api python -m app.golden.importar
+}
+
 Etapa "Testes unitários no contêiner" {
     docker compose run --rm --no-deps api sh -c "pip install -q pytest >/dev/null 2>&1; python -m pytest -q"
 }
@@ -126,6 +139,10 @@ if ($E2E) {
     Etapa "Sessão por WebSocket, respostas digitadas" { docker compose exec -T api python -m app.smoke_ws }
     if ($temVoz) {
         Etapa "Sessão por WebSocket, respostas faladas e persona com voz" { docker compose exec -T api python -m app.smoke_ws --voz }
+    }
+    Etapa "Evals: análise de inglês contra o golden set e regras da persona" {
+        # Usa as respostas conferidas; se ainda não há nenhuma, usa todas (anotação do Claude, sem revisão).
+        docker compose exec -T api sh -c 'python -m app.evals.run --langsmith; s=$?; if [ "$s" -eq 1 ]; then python -m app.evals.run --todas --langsmith; fi'
     }
     Etapa "Revisão: fila e resumo" {
         try {

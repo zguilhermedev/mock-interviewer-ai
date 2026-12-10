@@ -39,6 +39,8 @@ Alternativa para o STT: `GROQ_API_KEY` (console.groq.com) com `STT_PROVIDER=groq
 | `WHISPER_SERVER_URL` | `http://host.docker.internal:8080` | whisper-server nativo no Windows. |
 | `VOZ_EMMA`, `VOZ_DAVID`, `VOZ_SARAH` | `af_heart`, `am_michael`, `af_sarah` | Vozes do Kokoro por persona. |
 | `VOZ_VELOCIDADE` | `0.9` | Um pouco mais lento que o normal, como nas skills. |
+| `STT_TERMOS_TECNICOS` | `true` | Manda os termos de `config/termos_tecnicos.txt` para a Deepgram reconhecer melhor (keyterm, +US$ 0,0013 por minuto). |
+| `STT_TERMOS_EXTRAS` | vazio | Nomes seus, separados por vírgula: empresas, projetos, produtos. Ficam fora do git. |
 | `DEEPINFRA_TTS_BASE_URL` | `https://api.deepinfra.com/v1` | Endpoint compatível com o `/audio/speech` da OpenAI. Só mude se o teste de voz der 404. |
 | `DEEPINFRA_TTS_MODEL` | `hexgrad/Kokoro-82M` | Modelo de TTS na DeepInfra. |
 

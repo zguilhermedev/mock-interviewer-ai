@@ -51,7 +51,7 @@ async def _checkpointer(settings: Settings, stack: AsyncExitStack) -> Any:
 
 async def build_container(settings: Settings, stack: AsyncExitStack) -> Container:
     sm = db.init_engine(settings.database_url)
-    await db.create_schema()
+    await db.create_schema(settings.database_url)
     stack.push_async_callback(db.dispose)
 
     pricing = Pricing.load(settings.config_dir / "precos.yaml")

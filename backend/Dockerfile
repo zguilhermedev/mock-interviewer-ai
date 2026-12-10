@@ -28,6 +28,7 @@ RUN uv pip install --system --no-cache -r pyproject.toml
 COPY backend/ ./
 COPY prompts/ /app/prompts/
 COPY config/ /app/config/
+COPY evals/ /app/evals/
 COPY --from=frontend /frontend/dist /app/frontend/dist
 
 EXPOSE 8000

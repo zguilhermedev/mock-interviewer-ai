@@ -21,7 +21,7 @@ from app.models import Cartao, Documento, Perfil, Processo, Revisao
 async def importar(origem: Path) -> dict[str, int]:
     s = get_settings()
     sm = db.init_engine(s.database_url)
-    await db.create_schema()
+    await db.create_schema(s.database_url)
     o = scan(origem)
     contagem = {"perfil": 0, "documentos": 0, "processos": 0, "cartoes": 0, "revisoes": 0}
     async with sm() as session:

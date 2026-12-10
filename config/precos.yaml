@@ -39,6 +39,8 @@ llm:  # por milhão de tokens
 stt:
   deepgram-nova-3:               # https://deepgram.com/pricing (preço promocional; o normal é 0.0077)
     por_minuto: 0.0048
+  deepgram-nova-3-keyterm:       # Nova-3 + add-on Keyterm Prompting (US$ 0.0013/min)
+    por_minuto: 0.0061
   groq-whisper-large-v3-turbo:   # https://console.groq.com/docs/model/whisper-large-v3-turbo
     por_hora: 0.04
     minimo_segundos: 10          # a Groq cobra no mínimo 10 s por pedido

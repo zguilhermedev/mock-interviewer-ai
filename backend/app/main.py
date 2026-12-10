@@ -12,7 +12,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import REPO_ROOT, get_settings
 from app.container import build_container
-from app.routers import review, sessions, system, ws
+from app.routers import golden, review, sessions, system, ws
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 STATIC = Path(__file__).parent / "static"
@@ -30,6 +30,7 @@ app = FastAPI(title="Mock Interviewer AI", version="0.2.0", lifespan=lifespan)
 app.include_router(sessions.router)
 app.include_router(system.router)
 app.include_router(review.router)
+app.include_router(golden.router)
 app.include_router(ws.router)
 if (FRONTEND / "assets").is_dir():
     app.mount("/assets", StaticFiles(directory=FRONTEND / "assets"), name="assets")

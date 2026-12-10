@@ -132,3 +132,29 @@ def test_frase_comprida_corta_na_ultima_pausa_antes_do_limite():
     trechos = buf.feed(texto)
     assert trechos[0] == "When you designed the retry strategy for the payments service,"
     assert " ".join(trechos) == texto.strip()
+
+
+def test_termos_tecnicos_do_arquivo_e_extras_sem_repetir(tmp_path):
+    from app.voice.termos import carregar_termos
+
+    arquivo = tmp_path / "termos_tecnicos.txt"
+    arquivo.write_text("# comentário\nKafka\n\nSpring Boot\n", encoding="utf-8")
+    assert carregar_termos(arquivo, "Banco Inter, kafka ,Akross") == ["Kafka", "Spring Boot", "Banco Inter", "Akross"]
+    assert carregar_termos(tmp_path / "nao-existe.txt") == []
+
+
+def test_deepgram_com_termos_muda_o_nome_para_o_preco_certo():
+    from app.voice.stt_deepgram import DeepgramSTT
+
+    assert DeepgramSTT("k").name == "deepgram-nova-3"
+    assert DeepgramSTT("k", termos=["Kafka"]).name == "deepgram-nova-3-keyterm"
+    assert len(DeepgramSTT("k", termos=[f"t{i}" for i in range(150)])._termos) == 100
+
+
+def test_preco_do_deepgram_com_keyterm():
+    from pathlib import Path
+
+    from app.budget.pricing import Pricing
+
+    precos = Pricing.load(Path(__file__).resolve().parents[2] / "config" / "precos.yaml")
+    assert abs(precos.stt_cost("deepgram-nova-3-keyterm", 60) - 0.0061) < 1e-9

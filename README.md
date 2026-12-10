@@ -2,7 +2,7 @@
 
 App local para treinar entrevistas de emprego em inglês. A Emma (RH) e o David (técnica e final) conduzem a entrevista, um trilho paralelo analisa o inglês de cada resposta, e no fim sai um relatório com a avaliação da entrevista e do inglês. Os erros viram cartões de revisão espaçada.
 
-**Status:** fase 1 em teste: entrevista por voz com push-to-talk, persona falando frase a frase, relatório com fluência, erros consolidados e revisão diária. Ver [docs/fases.md](docs/fases.md).
+**Status:** fase 1 concluída (entrevista por voz, relatório com fluência, erros consolidados e revisão diária); fase 2 em andamento: migrações, golden set e evals prontos, RAG a seguir. Ver [docs/fases.md](docs/fases.md) e [docs/evals.md](docs/evals.md).
 
 ## Como rodar
 
@@ -58,14 +58,18 @@ backend/
     budget/       preços e teto mensal
     interview/    grafo, análise, avaliação, serviço
     learning/     erros por regra, cartões e revisão
+    golden/       importação do golden set
+    evals/        precisão e recall da análise, regras da persona
     voice/        STT e TTS (Deepgram, Groq, whisper.cpp, Kokoro), fala em streaming
     importer/     importação do bot-interviewer
     routers/      rotas REST e o WebSocket da entrevista
     static/       página de teste da fase 0 (/teste)
+  migrations/     migrações do banco (Alembic)
   tests/          testes unitários
-frontend/         tela em React (início, sessão, relatório, revisão, histórico), build com esbuild
+frontend/         tela em React (início, sessão, relatório, revisão, histórico, golden set), build com esbuild
+evals/            golden set sintético
 prompts/          prompts e rubricas
-config/           tabela de preços
+config/           preços e termos técnicos da transcrição
 docs/             arquitetura, configuração, custos, ADRs, fases
 ```
 

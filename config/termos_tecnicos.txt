@@ -1,0 +1,59 @@
+# Termos que a Deepgram deve reconhecer com prioridade (keyterm do Nova-3), um por linha.
+# Nomes de empresas e projetos seus ficam fora do git: STT_TERMOS_EXTRAS no .env, separados por vírgula.
+# A Deepgram aceita até 100 termos; o add-on custa US$ 0,0013 por minuto de áudio.
+Java
+Spring Boot
+Kotlin
+Quarkus
+Micronaut
+Golang
+Hibernate
+JPA
+JUnit
+Mockito
+Gradle
+Maven
+Kafka
+RabbitMQ
+SQS
+Kubernetes
+Docker
+microservices
+monolith
+PostgreSQL
+MongoDB
+Redis
+DynamoDB
+Elasticsearch
+AWS
+Azure
+GCP
+Lambda
+Terraform
+CI/CD
+REST
+gRPC
+GraphQL
+idempotency
+idempotent
+throughput
+latency
+observability
+OpenTelemetry
+Prometheus
+Grafana
+Datadog
+circuit breaker
+event-driven
+eventual consistency
+PIX
+fintech
+Python
+FastAPI
+LLM
+RAG
+LangChain
+LangGraph
+LangSmith
+pgvector
+embeddings

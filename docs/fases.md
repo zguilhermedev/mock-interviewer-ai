@@ -6,7 +6,7 @@ Cada fase termina quando você confirma o critério numa sessão de teste.
 | --- | --- | --- | --- | --- |
 | 0 · Fundação | 14 dez | concluída em 9 dez | Docker Compose, banco, grafo da entrevista por texto, análise e avaliação, controle de orçamento, interfaces de voz, importador | Uma entrevista por texto salva no banco, com avaliação |
 | 1 · MVP de voz | 28 dez | concluída em 10 dez | Frontend React, push-to-talk, STT e TTS em streaming, relatório de inglês com registro de erros e fluência, revisão diária | 3 entrevistas reais no app, persona falando em até 3,5 s |
-| 2 · Qualidade | 18 jan | próxima | RAG (currículo, JD, banco de perguntas), golden set e evals no LangSmith, painel de progresso, Alembic | Precisão de detecção de erros de 0,9 no golden set |
+| 2 · Qualidade | 18 jan | em andamento | RAG (currículo, JD, banco de perguntas), golden set e evals no LangSmith, painel de progresso, Alembic | Precisão de detecção de erros de 0,9 no golden set |
 | 3 · Portfólio | 31 jan | — | Demo pública com perfil fictício, README final, guia de entrevista completo, extras (pronúncia, turnos automáticos) | Link e vídeo da demo no currículo |
 
 ## Resultado da fase 0 (9 dez)
@@ -39,6 +39,21 @@ Levado para a fase 1:
 As 3 entrevistas por voz foram feitas. Fica em aberto a latência: a primeira medição (sessão 8, Kokoro na CPU) deu 6,9 s de mediana até a persona começar a falar, com 0% dos turnos dentro de 3,5 s. Por etapa: transcrição 1,3 s; primeiro texto da persona 3,6 s; primeira voz 6,9 s. No Kokoro de CPU, uma frase de 108 caracteres leva 2,3 s em WAV e 2,8 s em MP3.
 
 Ajustes feitos em seguida: o primeiro trecho falado fecha na primeira vírgula (depois de 3 palavras), trechos de até 140 caracteres, WAV no Kokoro local, uma síntese por vez na CPU e o tempo de cada chamada ao LLM gravado em `uso`. O relatório mostra onde vai o tempo. Próximas opções, se não bastar: tirar a chamada de decisão antes da persona, transcrição em streaming e uma confirmação curta pré-gravada ("I see.") logo depois da resposta.
+
+## Fase 2: o que já está pronto (10 dez)
+
+- **Migrações com Alembic.** A revisão 0001 descreve o esquema das fases 0 e 1; o seu banco recebe esse carimbo na primeira subida, sem perder nada, e depois sobe para a 0002 (tabela do golden set). O `validar.ps1` confere que um banco novo, migrado do zero, bate com os modelos.
+- **Termos técnicos na transcrição.** A Deepgram recebe os termos de `config/termos_tecnicos.txt` (Kafka, Spring Boot, idempotency, LangGraph...) e os nomes do `STT_TERMOS_EXTRAS` do seu `.env` (Banco Inter, Akross...).
+- **Follow-up sem repetir.** A decisão vê a conversa inteira do tema e nomeia um ângulo novo; a persona recebe a lista das perguntas já feitas no tema e não pode repeti-las. Se a resposta não atendeu a pergunta e já houve um follow-up, a entrevista segue para o próximo tema.
+- **Golden set:** 36 respostas (6 suas, 30 sintéticas, 11 sem erro) anotadas pelo Claude, e a tela **Golden set** para você conferir.
+- **Evals:** precisão e recall da análise contra o golden set, regras da persona nas falas gravadas, relatório em `data/evals/` e experimento no LangSmith. Detalhes em [evals.md](evals.md).
+
+## Próximos passos
+
+1. **Você:** `docker compose up -d --build`, depois `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E`. Me avise quando terminar: o log mostra a migração, o golden set importado e o primeiro resultado dos evals.
+2. **Você:** confira o golden set na tela (uns 20 minutos). É estudo também: cada item é uma correção explicada.
+3. **Claude:** com o resultado dos evals, ajustar o prompt da análise até a meta (precisão 0,9, recall 0,7).
+4. **Você:** escolher o provedor de embeddings entre as opções que o Claude levantar; depois, RAG com pgvector.
 
 ## Fase 2: ordem combinada em 10 dez
 

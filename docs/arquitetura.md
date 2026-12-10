@@ -19,7 +19,9 @@ App web local-first. O navegador fala só com a API (FastAPI): WebSocket na entr
 | Erros por regra, cartões e revisão | `learning/`, `routers/review.py` | fase 1 |
 | Tela (React) | `frontend/` | fase 1 |
 | Importação das skills | `importer/` | fase 0 |
-| RAG, evals, painel de progresso, Alembic | — | fase 2 |
+| Migrações (Alembic) | `migrations/`, `app/migrations.py` | fase 2 |
+| Golden set e evals | `golden/`, `evals/`, `routers/golden.py` | fase 2 |
+| RAG, painel de progresso | — | fase 2 |
 
 ## Grafo da entrevista
 
@@ -74,6 +76,8 @@ sequenceDiagram
 - O texto da persona sai do `graph.astream(stream_mode="messages")`, filtrado pelos nós `perguntar` e `encerrar_entrevista`. Cada trecho fechado vai para o TTS na hora e o áudio sai na ordem. O primeiro trecho fecha já na primeira vírgula depois de 3 palavras, e nenhum passa de 140 caracteres (corta na última pausa antes disso), para a primeira voz sair cedo e a seguinte ficar pronta enquanto a anterior toca. Com o Kokoro local (CPU), as sínteses vão uma por vez e em WAV; com a DeepInfra, em paralelo e em MP3.
 - Responder corta a fala da persona (o resto das frases daquele turno é descartado no navegador).
 - Sem STT, a resposta vai por texto; sem TTS, a fala segue só em texto, com um aviso. A entrevista nunca para por causa da voz.
+- A decisão entre follow-up e próximo tema vê a conversa inteira do tema e devolve um ângulo novo; a persona recebe as perguntas já feitas no tema, para não repetir.
+- A transcrição recebe termos técnicos (`config/termos_tecnicos.txt` e `STT_TERMOS_EXTRAS`) como keyterm da Deepgram.
 - Cada turno grava a latência (STT, primeiro token, primeiro áudio, total) em `latencia_turno`. Meta: persona falando até 3,5 s depois de soltar a tecla. O relatório mostra a mediana e a fração dentro da meta.
 - Fechar a aba no meio não perde a sessão: ela fica "aberta" e pode ser retomada (`retomar`), encerrada com avaliação ou só encerrada, pelo relatório.
 - Três saídas na tela da sessão: encerrar e avaliar; só encerrar (status `cancelada`, sem chamada ao LLM, também por `POST /api/sessoes/{id}/cancelar`, que funciona mesmo com a persona no meio de uma fala); recomeçar do zero (cancela e abre outra sessão com as mesmas opções). A voz da persona liga e desliga a qualquer momento.
@@ -125,4 +129,4 @@ React 19 com um bundle só, gerado pelo esbuild (ADR 0007) e servido pelo FastAP
 
 ## Banco
 
-13 tabelas (`backend/app/models.py`): perfil, processo, documento, pergunta, sessao, turno, avaliacao, erro, ocorrencia, cartao, revisao, latencia_turno, uso. O esquema é criado no início do app (tabelas novas entram sozinhas; colunas novas, não); na fase 2 passa para migrações com Alembic. Os checkpoints do LangGraph ficam em tabelas próprias, criadas pelo `AsyncPostgresSaver`. Os áudios das respostas ficam em `data/audio/sessao_N/`.
+14 tabelas (`backend/app/models.py`): perfil, processo, documento, pergunta, sessao, turno, avaliacao, erro, ocorrencia, cartao, revisao, latencia_turno, golden_item, uso. O esquema muda só por migração do Alembic (`backend/migrations/`), aplicada na subida do app; bancos criados antes recebem o carimbo da revisão 0001. Para uma mudança nova: altere o modelo e rode `docker compose run --rm api alembic revision --autogenerate -m "o que mudou"`. Os checkpoints do LangGraph ficam em tabelas próprias, criadas pelo `AsyncPostgresSaver`. Os áudios das respostas ficam em `data/audio/sessao_N/`.

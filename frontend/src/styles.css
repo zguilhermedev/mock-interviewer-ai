@@ -749,3 +749,41 @@ nav a.ativo {
 .estado-voz .falha {
   color: var(--aviso);
 }
+
+/* Golden set */
+.resposta-golden {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.resposta-golden mark {
+  background: var(--aviso-fundo);
+  color: inherit;
+  border-bottom: 2px solid var(--aviso);
+  padding: 0 1px;
+}
+
+.golden.st-revisado {
+  border-color: var(--bom);
+}
+
+.golden.st-descartado {
+  opacity: 0.6;
+}
+
+.selo.ok {
+  background: #e3f4ea;
+  color: var(--bom);
+}
+
+.novo-erro {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 10px 0;
+}
+
+.novo-erro .linha {
+  grid-column: 1 / -1;
+  margin: 0;
+}

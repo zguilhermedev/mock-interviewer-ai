@@ -18,9 +18,13 @@ class Plano(BaseModel):
 
 
 class Decisao(BaseModel):
+    respondeu: bool = Field(description="Did the candidate's last answer actually address the last question?")
+    motivo: str = Field(description="One short sentence explaining the choice")
     acao: Literal["followup", "proximo"] = Field(
         description="followup: dig deeper into the same topic; proximo: move to the next topic")
-    motivo: str = Field(description="One short sentence explaining the choice")
+    angulo: str = Field(default="", description=(
+        "If followup: the NEW aspect to ask about, in one short phrase, different from every question already "
+        "asked on this topic. Empty if proximo."))
 
 
 class ErroIngles(BaseModel):

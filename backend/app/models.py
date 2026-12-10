@@ -190,6 +190,24 @@ class LatenciaTurno(Base):
     provedor_tts: Mapped[str | None] = mapped_column(String(60))
 
 
+class GoldenItem(Base):
+    """Uma resposta do golden set: o texto e os erros de inglês que a análise deveria apontar (fase 2)."""
+
+    __tablename__ = "golden_item"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    chave: Mapped[str] = mapped_column(String(40), unique=True)  # turno:123 | sint:07, evita importar duas vezes
+    origem: Mapped[str] = mapped_column(String(20))  # sessao | sintetico
+    turno_id: Mapped[int | None] = mapped_column(ForeignKey("turno.id", ondelete="SET NULL"))
+    pergunta: Mapped[str] = mapped_column(Text)
+    resposta: Mapped[str] = mapped_column(Text)
+    erros_esperados: Mapped[list] = mapped_column(JSON)  # [{"trecho", "correcao", "tipo", "explicacao"}]
+    status: Mapped[str] = mapped_column(String(20), default="pendente")  # pendente | revisado | descartado
+    observacao: Mapped[str | None] = mapped_column(Text)
+    criado_em: Mapped[datetime] = _agora()
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(),
+                                                    onupdate=func.now())
+
+
 class Uso(Base):
     """Uma linha por chamada paga (ou local, com custo zero). Base do controle de orçamento."""
 

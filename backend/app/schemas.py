@@ -107,3 +107,27 @@ class RespostaRevisao(BaseModel):
     nota: Literal["errei", "parcial", "bom", "facil"] | None = None
     enunciado: str | None = Field(default=None, max_length=2000)  # o da variante, quando houve
     esperado: str | None = Field(default=None, max_length=2000)
+
+
+class ErroEsperado(BaseModel):
+    trecho: str = Field(min_length=1, max_length=500)
+    correcao: str = Field(min_length=1, max_length=500)
+    tipo: str = Field(default="Outro", max_length=40)
+    explicacao: str = Field(default="", max_length=400)
+
+
+class GoldenItemOut(BaseModel):
+    id: int
+    chave: str
+    origem: str
+    pergunta: str
+    resposta: str
+    erros_esperados: list[dict]
+    status: str
+    observacao: str | None = None
+
+
+class GoldenAtualizar(BaseModel):
+    erros_esperados: list[ErroEsperado] | None = None
+    status: Literal["pendente", "revisado", "descartado"] | None = None
+    observacao: str | None = Field(default=None, max_length=1000)
