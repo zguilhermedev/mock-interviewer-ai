@@ -71,7 +71,7 @@ sequenceDiagram
   A-->>N: fala, latencia, sua_vez
 ```
 
-- O texto da persona sai do `graph.astream(stream_mode="messages")`, filtrado pelos nós `perguntar` e `encerrar_entrevista`. Cada frase fechada vai para o TTS na hora; as sínteses rodam em paralelo e o áudio sai na ordem.
+- O texto da persona sai do `graph.astream(stream_mode="messages")`, filtrado pelos nós `perguntar` e `encerrar_entrevista`. Cada trecho fechado vai para o TTS na hora e o áudio sai na ordem. O primeiro trecho fecha já na primeira vírgula depois de 3 palavras, e nenhum passa de 140 caracteres (corta na última pausa antes disso), para a primeira voz sair cedo e a seguinte ficar pronta enquanto a anterior toca. Com o Kokoro local (CPU), as sínteses vão uma por vez e em WAV; com a DeepInfra, em paralelo e em MP3.
 - Responder corta a fala da persona (o resto das frases daquele turno é descartado no navegador).
 - Sem STT, a resposta vai por texto; sem TTS, a fala segue só em texto, com um aviso. A entrevista nunca para por causa da voz.
 - Cada turno grava a latência (STT, primeiro token, primeiro áudio, total) em `latencia_turno`. Meta: persona falando até 3,5 s depois de soltar a tecla. O relatório mostra a mediana e a fração dentro da meta.

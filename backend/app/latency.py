@@ -25,3 +25,13 @@ def resumo(linhas: Iterable[Mapping[str, int | None]]) -> dict[str, object]:
     audio = [int(v) for linha in linhas if (v := linha.get("primeiro_audio_ms")) is not None]
     saida["dentro_da_meta"] = round(sum(1 for v in audio if v <= META_MS) / len(audio), 2) if audio else None
     return saida
+
+
+def tempos_por_papel(linhas: Iterable[tuple[str | None, Mapping[str, object] | None]]) -> dict[str, int]:
+    """Mediana em ms de cada papel do LLM (decidir, persona, análise...), pelos detalhes gravados em `uso`."""
+    por_papel: dict[str, list[int]] = {}
+    for papel, detalhes in linhas:
+        ms = (detalhes or {}).get("ms")
+        if papel and isinstance(ms, int | float):
+            por_papel.setdefault(papel, []).append(int(ms))
+    return {p: int(median(v)) for p, v in sorted(por_papel.items())}

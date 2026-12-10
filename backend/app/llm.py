@@ -8,6 +8,7 @@ situação do orçamento (no aviso, a persona passa para o modelo rápido). O pr
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Literal, TypeVar
 
 from langchain_core.messages import AIMessage, AnyMessage, HumanMessage, SystemMessage
@@ -99,7 +100,7 @@ class LLM:
             history = [HumanMessage(content="[The session starts now.]"), *history]
         return [sistema, *history]
 
-    async def _record(self, msg: AIMessage, model: str, papel: Papel, sessao_id: int | None) -> None:
+    async def _record(self, msg: AIMessage, model: str, papel: Papel, sessao_id: int | None, ms: int) -> None:
         provedor = provider_for(model)
         entrada, saida, lido, escrito = _usage(msg, provedor)
         try:
@@ -111,15 +112,16 @@ class LLM:
         await self._usage.record(
             operacao="llm", provedor=provedor, modelo=model, papel=papel, quantidade=entrada + saida + lido + escrito,
             unidade="tokens", custo_usd=custo, sessao_id=sessao_id,
-            detalhes={"input": entrada, "output": saida, "cache_read": lido, "cache_write": escrito})
+            detalhes={"input": entrada, "output": saida, "cache_read": lido, "cache_write": escrito, "ms": ms})
 
     async def chat(self, *, papel: Papel, system: str, history: list[AnyMessage], sessao_id: int | None = None,
                    max_tokens: int = 600, temperature: float = 0.7, allow_when_blocked: bool = False) -> str:
         model = await self._model_for(papel, allow_when_blocked)
+        t0 = time.perf_counter()
         msg = await self._client(model, papel, max_tokens, temperature).ainvoke(
             self._messages(system, history, provider_for(model)),
             config={"tags": [papel], "metadata": {"sessao_id": sessao_id}})
-        await self._record(msg, model, papel, sessao_id)
+        await self._record(msg, model, papel, sessao_id, int((time.perf_counter() - t0) * 1000))
         texto = _text(msg)
         if not texto:
             raise RuntimeError(f"O modelo {model} devolveu resposta vazia ({papel}); aumente max_tokens ou troque o modelo.")
@@ -130,11 +132,12 @@ class LLM:
                          allow_when_blocked: bool = False) -> M:
         model = await self._model_for(papel, allow_when_blocked)
         runnable = self._client(model, papel, max_tokens, temperature).with_structured_output(schema, include_raw=True)
+        t0 = time.perf_counter()
         out = await runnable.ainvoke(self._messages(system, history, provider_for(model)),
                                      config={"tags": [papel], "metadata": {"sessao_id": sessao_id}})
         raw = out.get("raw")
         if isinstance(raw, AIMessage):
-            await self._record(raw, model, papel, sessao_id)
+            await self._record(raw, model, papel, sessao_id, int((time.perf_counter() - t0) * 1000))
         if out.get("parsing_error") or out.get("parsed") is None:
             raise ValueError(f"Saída estruturada inválida ({papel}, {model}): {out.get('parsing_error')}")
         return out["parsed"]

@@ -25,6 +25,9 @@ class _Falante(Protocol):
     async def speak(self, text: str, persona: str, sessao_id: int) -> Speech | None: ...
 
 
+MAX_CHARS_TRECHO = 140  # no Kokoro de CPU, ~140 caracteres levam uns 3 s: o trecho seguinte fica pronto a tempo
+
+
 def ms_desde(t0: float) -> int:
     return int((time.perf_counter() - t0) * 1000)
 
@@ -56,7 +59,8 @@ class FalaEmStreaming:
 
     def __init__(self, canal: Canal, voz: _Falante | None, persona: str, sessao_id: int, t0: float) -> None:
         self._canal, self._voz, self._persona, self._sessao_id, self._t0 = canal, voz, persona, sessao_id, t0
-        self._buf = SentenceBuffer()
+        self._buf = SentenceBuffer(primeira_curta=True, max_chars=MAX_CHARS_TRECHO)
+        self._limite = asyncio.Semaphore(1 if getattr(voz, "sintese_sequencial", False) else 8)
         self._fila: asyncio.Queue[asyncio.Task[Speech | None] | None] = asyncio.Queue()
         self._seq = 0
         self._sem_voz = False
@@ -78,7 +82,12 @@ class FalaEmStreaming:
 
     def _enfileirar(self, frase: str) -> None:
         if self._voz is not None and not self._sem_voz and frase.strip():
-            self._fila.put_nowait(asyncio.create_task(self._voz.speak(frase, self._persona, self._sessao_id)))
+            self._fila.put_nowait(asyncio.create_task(self._sintetizar(frase)))
+
+    async def _sintetizar(self, frase: str) -> Speech | None:
+        assert self._voz is not None
+        async with self._limite:
+            return await self._voz.speak(frase, self._persona, self._sessao_id)
 
     async def _consumir(self) -> None:
         while (tarefa := await self._fila.get()) is not None:

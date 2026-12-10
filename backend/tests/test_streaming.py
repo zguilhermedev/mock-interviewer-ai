@@ -148,3 +148,43 @@ def test_aviso_de_tts_diz_o_motivo_e_volta_a_avisar_depois_que_a_voz_voltou():
     avisos = [m for m in _rodar(cenario()) if m["tipo"] == "aviso"]
     assert len(avisos) == 2
     assert avisos[0]["codigo"] == "tts" and "sem saldo" in avisos[0]["mensagem"]
+
+
+def test_kokoro_local_sintetiza_uma_frase_por_vez_na_ordem():
+    class VozSequencial(VozFalsa):
+        sintese_sequencial = True
+
+        def __init__(self):
+            super().__init__()
+            self.ativas = 0
+            self.pico = 0
+
+        async def speak(self, text, persona, sessao_id):
+            self.ativas += 1
+            self.pico = max(self.pico, self.ativas)
+            await asyncio.sleep(0.01)
+            self.ativas -= 1
+            return Speech(audio=text.encode(), mime="audio/wav", characters=len(text), provider="local")
+
+    async def cenario():
+        sock = SocketFalso()
+        voz = VozSequencial()
+        fala = FalaEmStreaming(Canal(sock), voz, "emma", 1, time.perf_counter())
+        await fala.on_token("Thank you for sharing that, Guilherme. Tell me about the migration. What went wrong? ")
+        await fala.terminar([])
+        return sock.enviados, voz
+
+    enviados, voz = _rodar(cenario())
+    assert voz.pico == 1
+    import base64
+    textos = [base64.b64decode(m["dados"]).decode() for m in enviados if m["tipo"] == "audio"]
+    assert textos[0] == "Thank you for sharing that,"
+    assert textos[1:] == ["Guilherme. Tell me about the migration.", "What went wrong?"]
+
+
+def test_tempos_por_papel():
+    from app.latency import tempos_por_papel
+
+    linhas = [("decidir", {"ms": 900}), ("decidir", {"ms": 1100}), ("persona", {"ms": 2000}), ("analise", {}),
+              (None, {"ms": 5})]
+    assert tempos_por_papel(linhas) == {"decidir": 1000, "persona": 2000}

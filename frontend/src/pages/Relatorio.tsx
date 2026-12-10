@@ -188,6 +188,20 @@ export function Relatorio({ id }: { id: number }) {
         />
       </div>
 
+      {s.latencia && (
+        <p className="quieto pequeno">
+          Onde vai o tempo (medianas, a partir do fim da sua resposta):{" "}
+          {[
+            s.latencia.stt_ms && `transcrição ${fmt(s.latencia.stt_ms.mediana / 1000, 1)} s`,
+            s.tempos_llm_ms?.decidir && `decisão do próximo passo ${fmt(s.tempos_llm_ms.decidir / 1000, 1)} s`,
+            s.latencia.primeiro_token_ms && `primeiro texto ${fmt(s.latencia.primeiro_token_ms.mediana / 1000, 1)} s`,
+            s.latencia.primeiro_audio_ms && `primeira voz ${fmt(s.latencia.primeiro_audio_ms.mediana / 1000, 1)} s`,
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        </p>
+      )}
+
       {s.avaliacao_md && (
         <section className="cartao">
           <Markdown texto={s.avaliacao_md} />

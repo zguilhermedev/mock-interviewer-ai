@@ -104,3 +104,31 @@ def test_tts_aceita_audio_binario_ou_json_com_base64():
     assert audio_da_resposta("application/octet-stream", b"ID3x") == (b"ID3x", "audio/mpeg")
     corpo = ('{"audio": "data:audio/wav;base64,' + base64.b64encode(b"RIFF").decode() + '"}').encode()
     assert audio_da_resposta("application/json; charset=utf-8", corpo) == (b"RIFF", "audio/wav")
+
+
+def test_primeiro_trecho_curto_fecha_na_primeira_pausa():
+    buf = SentenceBuffer(primeira_curta=True, max_chars=140)
+    assert buf.feed("Thank you for sharing that, Guilherme") == ["Thank you for sharing that,"]
+    # "Guilherme." sozinho é curto demais para um trecho: vai junto com a frase seguinte.
+    assert buf.feed(". Could you walk me through it? ") == ["Guilherme. Could you walk me through it?"]
+
+
+def test_primeiro_trecho_nao_corta_com_menos_de_tres_palavras_nem_em_numero():
+    buf = SentenceBuffer(primeira_curta=True)
+    assert buf.feed("Thanks, Guilherme. We handled 1,000 requests per second, right? ") == [
+        "Thanks, Guilherme.", "We handled 1,000 requests per second, right?"]
+
+
+def test_primeiro_trecho_curto_aceita_frase_curta():
+    buf = SentenceBuffer(primeira_curta=True)
+    assert buf.feed("I see. Tell me more about the migration you led. ") == [
+        "I see.", "Tell me more about the migration you led."]
+
+
+def test_frase_comprida_corta_na_ultima_pausa_antes_do_limite():
+    buf = SentenceBuffer(max_chars=70)
+    texto = ("When you designed the retry strategy for the payments service, what trade-offs did you "
+             "consider between latency and consistency? ")
+    trechos = buf.feed(texto)
+    assert trechos[0] == "When you designed the retry strategy for the payments service,"
+    assert " ".join(trechos) == texto.strip()

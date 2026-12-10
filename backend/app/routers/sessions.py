@@ -11,6 +11,7 @@ from app.interview.service import SessionClosedError, SessionNotFoundError, Turn
 from app.llm import BudgetExceededError
 from app.fluency_summary import media_fluencia
 from app.latency import resumo as resumo_latencia
+from app.latency import tempos_por_papel
 from app.models import Cartao, LatenciaTurno, Sessao, Uso
 from app.routers.deps import container
 from app.schemas import IniciarSessao, Mensagem, Resposta, ResultadoTurno, SessaoDetalhe, SessaoResumo, TurnoOut
@@ -83,6 +84,8 @@ async def detalhe(sessao_id: int, c: Container = Depends(container)) -> SessaoDe
         cartoes = await db.scalar(select(func.count()).select_from(Cartao)
                                   .where(Cartao.fonte == f"entrevista {sessao_id}"))
         custo = await db.scalar(select(func.coalesce(func.sum(Uso.custo_usd), 0.0)).where(Uso.sessao_id == sessao_id))
+        llm = (await db.execute(select(Uso.papel, Uso.detalhes).where(Uso.sessao_id == sessao_id,
+                                                                       Uso.operacao == "llm"))).all()
     turnos = [TurnoOut(ordem=t.ordem, falante=t.falante, texto=t.texto, analise=t.analise, duracao_s=t.duracao_s,
                        palavras_por_minuto=t.palavras_por_minuto, pausas_longas=t.pausas_longas,
                        fillers_por_minuto=t.fillers_por_minuto) for t in s.turnos]
@@ -95,4 +98,5 @@ async def detalhe(sessao_id: int, c: Container = Depends(container)) -> SessaoDe
         latencia=resumo_latencia(
             {"stt_ms": x.stt_ms, "primeiro_token_ms": x.primeiro_token_ms, "primeiro_audio_ms": x.primeiro_audio_ms,
              "total_ms": x.total_ms} for x in latencias) if latencias else None,
-        cartoes_criados=int(cartoes or 0), custo_usd=round(float(custo or 0.0), 4))
+        cartoes_criados=int(cartoes or 0), custo_usd=round(float(custo or 0.0), 4),
+        tempos_llm_ms=tempos_por_papel((papel, detalhes) for papel, detalhes in llm) or None)

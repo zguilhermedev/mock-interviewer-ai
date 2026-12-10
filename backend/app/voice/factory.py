@@ -28,7 +28,7 @@ def available_tts(s: Settings) -> dict[str, TextToSpeech]:
         provs["deepinfra"] = OpenAICompatibleTTS(
             "deepinfra-kokoro", s.deepinfra_tts_base_url, s.deepinfra_tts_model, s.deepinfra_api_key)
     if s.kokoro_base_url:
-        provs["local"] = OpenAICompatibleTTS("local", s.kokoro_base_url, "kokoro")
+        provs["local"] = OpenAICompatibleTTS("local", s.kokoro_base_url, "kokoro", formato="wav")
     return provs
 
 

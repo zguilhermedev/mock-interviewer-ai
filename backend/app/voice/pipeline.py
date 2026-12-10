@@ -43,6 +43,11 @@ class VoicePipeline:
         self.ultima_falha_tts: str | None = None  # motivo da última falha, para o aviso na tela
         self._teste: tuple[float, dict[str, Any]] | None = None
 
+    @property
+    def sintese_sequencial(self) -> bool:
+        """Kokoro na CPU: uma frase por vez, para a primeira não dividir a CPU com as seguintes."""
+        return self._s.tts_provider == "local"
+
     def voice_for(self, persona: str) -> str:
         return {"emma": self._s.voz_emma, "david": self._s.voz_david, "sarah": self._s.voz_sarah}.get(persona,
                                                                                                     self._s.voz_david)

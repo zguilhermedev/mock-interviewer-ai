@@ -62,6 +62,7 @@ class SessaoDetalhe(SessaoResumo):
     latencia: dict | None = None  # mediana e p90 de cada etapa do turno por voz
     cartoes_criados: int = 0
     custo_usd: float = 0.0
+    tempos_llm_ms: dict[str, int] | None = None  # mediana de cada chamada ao LLM, por papel
 
 
 class UsoMes(BaseModel):

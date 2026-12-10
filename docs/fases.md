@@ -36,7 +36,9 @@ Levado para a fase 1:
 
 ## Fase 1 encerrada (10 dez)
 
-As 3 entrevistas por voz foram feitas. Fica em aberto só a mediana da latência (o relatório de cada sessão mostra "Persona começa a falar").
+As 3 entrevistas por voz foram feitas. Fica em aberto a latência: a primeira medição (sessão 8, Kokoro na CPU) deu 6,9 s de mediana até a persona começar a falar, com 0% dos turnos dentro de 3,5 s. Por etapa: transcrição 1,3 s; primeiro texto da persona 3,6 s; primeira voz 6,9 s. No Kokoro de CPU, uma frase de 108 caracteres leva 2,3 s em WAV e 2,8 s em MP3.
+
+Ajustes feitos em seguida: o primeiro trecho falado fecha na primeira vírgula (depois de 3 palavras), trechos de até 140 caracteres, WAV no Kokoro local, uma síntese por vez na CPU e o tempo de cada chamada ao LLM gravado em `uso`. O relatório mostra onde vai o tempo. Próximas opções, se não bastar: tirar a chamada de decisão antes da persona, transcrição em streaming e uma confirmação curta pré-gravada ("I see.") logo depois da resposta.
 
 ## Fase 2: ordem combinada em 10 dez
 

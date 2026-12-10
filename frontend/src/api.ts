@@ -128,6 +128,7 @@ export interface SessaoDetalhe extends SessaoResumo {
   latencia: Latencia | null;
   cartoes_criados: number;
   custo_usd: number;
+  tempos_llm_ms?: Record<string, number> | null;
 }
 
 export interface CartaoFila {

@@ -33,8 +33,9 @@ def audio_da_resposta(content_type: str, content: bytes) -> tuple[bytes, str]:
 
 class OpenAICompatibleTTS:
     def __init__(self, name: str, base_url: str, model: str, api_key: str | None = None,
-                 timeout_s: float = 60.0) -> None:
+                 timeout_s: float = 60.0, formato: str = "mp3") -> None:
         self.name = name
+        self._formato = formato  # wav no Kokoro local: sai uns 0,3 s mais rápido que mp3 (sem codificar)
         self._url = base_url.rstrip("/") + "/audio/speech"
         self._model = model
         self._key = api_key
@@ -46,7 +47,7 @@ class OpenAICompatibleTTS:
         headers = {"Content-Type": "application/json"}
         if self._key:
             headers["Authorization"] = f"Bearer {self._key}"
-        body = {"model": self._model, "input": text, "voice": voice, "speed": speed, "response_format": "mp3"}
+        body = {"model": self._model, "input": text, "voice": voice, "speed": speed, "response_format": self._formato}
         try:
             async with httpx.AsyncClient(timeout=self._timeout) as client:
                 r = await client.post(self._url, headers=headers, json=body)
