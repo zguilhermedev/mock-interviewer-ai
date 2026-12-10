@@ -23,8 +23,8 @@ class Settings(BaseSettings):
 
     # Voz
     stt_provider: Literal["deepgram", "groq", "local"] = "deepgram"
-    tts_provider: Literal["deepinfra", "local"] = "deepinfra"
-    kokoro_base_url: str = "http://host.docker.internal:8880/v1"
+    tts_provider: Literal["deepinfra", "local"] = "local"
+    kokoro_base_url: str = "http://kokoro:8880/v1"
     whisper_server_url: str = "http://host.docker.internal:8080"
     deepinfra_tts_base_url: str = "https://api.deepinfra.com/v1"
     deepinfra_tts_model: str = "hexgrad/Kokoro-82M"

@@ -5,7 +5,7 @@ O documento completo, com diagramas, decisões, custos e roadmap, está no Claud
 
 ## Visão geral
 
-App web local-first. O navegador fala só com a API (FastAPI): WebSocket na entrevista por voz, REST no resto. A API conduz a entrevista com LangGraph, chama o LLM (OpenAI por padrão, Claude opcional), usa STT e TTS na nuvem ou na RX 580 e guarda tudo no Postgres.
+App web local-first. O navegador fala só com a API (FastAPI): WebSocket na entrevista por voz, REST no resto. A API conduz a entrevista com LangGraph, chama o LLM (OpenAI por padrão, Claude opcional), usa STT na nuvem (ou whisper local) e TTS no Kokoro, que sobe junto no Docker, e guarda tudo no Postgres.
 
 | Componente | Código | Estado |
 | --- | --- | --- |

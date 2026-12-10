@@ -15,7 +15,13 @@ Tudo vem do `.env` (copie de `.env.example`). Comentários sempre em linha próp
 
 ## Voz
 
-### Chaves de voz na nuvem (o caminho mais curto)
+### Voz da persona: Kokoro local (padrão)
+
+O `docker compose up` sobe o Kokoro-FastAPI junto com o app, na CPU, sem chave e sem custo. O primeiro `up` baixa a imagem (alguns GB) e o modelo leva alguns segundos para carregar; até lá, a persona fala só em texto. Ele fica em http://localhost:8880 também, para as skills. Se a porta estiver ocupada, troque `KOKORO_PORT` no `.env`.
+
+A DeepInfra (abaixo) fica de reserva: com `DEEPINFRA_API_KEY` e saldo, entra quando o Kokoro falha, ou passa a ser a primeira com `TTS_PROVIDER=deepinfra`.
+
+### Chaves de voz na nuvem
 
 1. **Deepgram (STT):** crie a conta em console.deepgram.com, abra *API Keys* → *Create a New API Key*, dê um nome e copie a chave (ela só aparece uma vez). A conta nova vem com US$ 200 de crédito, que dá para anos de treino.
 2. **DeepInfra (TTS):** crie a conta em deepinfra.com, abra *Dashboard* → *API Keys* e copie a chave. A DeepInfra é pré-paga: sem saldo, ela responde 402 e a persona fica sem voz. Adicione saldo em *Dashboard* → *Billing* (o mínimo basta por meses: o Kokoro custa US$ 0,99 por milhão de caracteres).
@@ -27,8 +33,9 @@ Alternativa para o STT: `GROQ_API_KEY` (console.groq.com) com `STT_PROVIDER=groq
 | Variável | Padrão | O que faz |
 | --- | --- | --- |
 | `STT_PROVIDER` | `deepgram` | Primeiro STT a tentar: `deepgram`, `groq` ou `local`. Os outros com credencial ficam de reserva. |
-| `TTS_PROVIDER` | `deepinfra` | Primeiro TTS a tentar: `deepinfra` ou `local`. |
-| `KOKORO_BASE_URL` | `http://host.docker.internal:8880/v1` | Kokoro-FastAPI local. Use `http://kokoro:8880/v1` se subir o perfil `voz-local`. |
+| `TTS_PROVIDER` | `local` | Primeiro TTS a tentar: `local` (Kokoro do compose) ou `deepinfra`. |
+| `KOKORO_BASE_URL` | `http://kokoro:8880/v1` | Kokoro-FastAPI. Para um Kokoro fora do Docker: `http://host.docker.internal:8880/v1`. |
+| `KOKORO_PORT` | `8880` | Porta do Kokoro no seu PC. |
 | `WHISPER_SERVER_URL` | `http://host.docker.internal:8080` | whisper-server nativo no Windows. |
 | `VOZ_EMMA`, `VOZ_DAVID`, `VOZ_SARAH` | `af_heart`, `am_michael`, `af_sarah` | Vozes do Kokoro por persona. |
 | `VOZ_VELOCIDADE` | `0.9` | Um pouco mais lento que o normal, como nas skills. |
@@ -39,7 +46,7 @@ Se o provedor escolhido falhar, o app tenta o próximo. No aviso de orçamento (
 
 ### Voz local na RX 580 (opcional)
 
-**Kokoro:** se você já roda o Kokoro-FastAPI na porta 8880, nada a fazer. Para subir junto com o app: `docker compose --profile voz-local up` e `KOKORO_BASE_URL=http://kokoro:8880/v1`.
+**Kokoro:** já sobe com o app (serviço `kokoro`, imagem de CPU). A versão para GPU da imagem é só para NVIDIA; na RX 580, a CPU é o caminho.
 
 **whisper-server:** roda fora do Docker, porque o Docker no Windows não dá acesso confiável à GPU AMD.
 

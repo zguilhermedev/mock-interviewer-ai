@@ -53,3 +53,7 @@ Edite `config/precos.yaml` e reinicie a API (`docker compose restart api`). Um m
 - Frase nova para cartões da caixa 3 em diante: uma chamada curta ao modelo rápido.
 
 Uma revisão diária de 12 cartões corrigidos pela IA fica abaixo de US$ 0,20 por mês.
+
+## Voz da persona local
+
+Com o Kokoro do compose (padrão desde 10 dez), o TTS não custa nada: a estimativa mensal cai uns US$ 0,20 (a linha de TTS da tabela acima) em relação à voz toda na nuvem. A DeepInfra só entra se o Kokoro falhar e houver saldo na conta.

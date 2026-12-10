@@ -36,7 +36,7 @@ Levado para a fase 1:
 
 ## Próximos passos (você)
 
-1. **Voz da persona:** adicione saldo na DeepInfra (*Dashboard* → *Billing*) ou ligue o Kokoro local. Na tela inicial, "Testar a voz de novo" mostra se ficou pronta.
+1. **Voz da persona:** o Kokoro agora sobe junto com o app (`docker compose up -d --build`). O primeiro `up` baixa a imagem; depois, "Testar a voz de novo" na tela inicial mostra se ficou pronta.
 2. **Validar de novo:** `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E`. Me avise quando terminar: eu leio o `data\validacao.log`.
 3. **Três entrevistas por voz** em http://localhost:8010 (Chrome ou Edge; permita o microfone): RH, técnica e final, com 3 ou 4 temas. Para testar sem gastar com a avaliação, use *Encerrar…* → *Só encerrar*; faça pelo menos uma com avaliação para ver o relatório e os cartões.
 4. **Revisão:** abra *Revisão* e faça a fila do dia. Teste uma vez o "Discordo da nota".

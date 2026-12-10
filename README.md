@@ -6,10 +6,10 @@ App local para treinar entrevistas de emprego em inglês. A Emma (RH) e o David 
 
 ## Como rodar
 
-Precisa de Docker Desktop e de uma chave da [OpenAI](https://platform.openai.com/api-keys) (ou da Anthropic, ver docs/configuracao.md). Para a voz, uma chave da [Deepgram](https://console.deepgram.com) (STT) e uma da [DeepInfra](https://deepinfra.com) (TTS), ou a voz local (docs/configuracao.md).
+Precisa de Docker Desktop e de uma chave da [OpenAI](https://platform.openai.com/api-keys) (ou da Anthropic, ver docs/configuracao.md). Para a sua fala virar texto, uma chave da [Deepgram](https://console.deepgram.com). A voz da persona sai do Kokoro, que sobe junto no Docker, sem chave (docs/configuracao.md).
 
 1. Copie `.env.example` para `.env` e cole as chaves.
-2. Suba o app:
+2. Suba o app (banco, API e Kokoro):
    ```bash
    docker compose up --build
    ```

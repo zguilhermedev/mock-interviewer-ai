@@ -76,7 +76,13 @@ Etapa "Tela do app" {
 
 Etapa "Voz: o que está pronto agora" {
     try {
-        $t = Api GET "/api/voz/teste?forcar=true"
+        # O Kokoro leva alguns segundos para carregar o modelo depois de subir: espera até 2 minutos.
+        $t = $null
+        for ($i = 0; $i -lt 24; $i++) {
+            $t = Api GET "/api/voz/teste?forcar=true"
+            if ($t.tts_ok) { break }
+            Start-Sleep -Seconds 5
+        }
         $t.tts | ForEach-Object { "TTS $($_.nome): $(if ($_.ok) { 'ok' } else { $_.detalhe })" }
         $t.stt | ForEach-Object { "STT $($_.nome): $(if ($_.ok) { 'ok' } else { $_.detalhe })" }
     } catch { "Erro: $($_.Exception.Message)" }
