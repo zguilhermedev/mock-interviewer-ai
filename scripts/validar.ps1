@@ -30,9 +30,15 @@ function Etapa([string]$titulo, [scriptblock]$comando) {
 }
 
 function Api([string]$metodo, [string]$caminho, $corpo = $null) {
-    $params = @{ Method = $metodo; Uri = "http://localhost:$Porta$caminho"; TimeoutSec = 180 }
-    if ($corpo) { $params.Body = ($corpo | ConvertTo-Json); $params.ContentType = "application/json" }
-    Invoke-RestMethod @params
+    # Invoke-WebRequest + UTF-8 explícito: o Invoke-RestMethod do PowerShell 5.1 lê o JSON como ISO-8859-1
+    $params = @{ Method = $metodo; Uri = "http://localhost:$Porta$caminho"; TimeoutSec = 180; UseBasicParsing = $true }
+    if ($corpo) {
+        $params.Body = [System.Text.Encoding]::UTF8.GetBytes(($corpo | ConvertTo-Json))
+        $params.ContentType = "application/json; charset=utf-8"
+    }
+    $resposta = Invoke-WebRequest @params
+    $texto = [System.Text.Encoding]::UTF8.GetString($resposta.RawContentStream.ToArray())
+    if ($texto) { $texto | ConvertFrom-Json }
 }
 
 if (-not (Test-Path .env)) {
