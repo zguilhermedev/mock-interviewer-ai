@@ -154,7 +154,8 @@ def build_graph(deps: GraphDeps, checkpointer: Any):
                       f"Follow-ups already asked on this topic: {fups} (maximum {MAX_FOLLOWUPS}).")
             d = await deps.llm.structured(papel="decidir", system=system, history=[HumanMessage(content=pedido)],
                                           schema=Decisao, sessao_id=state["sessao_id"], max_tokens=300)
-            if d.acao == "followup" and (d.angulo.strip() or d.respondeu):
+            # Regra dura, além do prompt: resposta que fugiu da pergunta depois de um follow-up não ganha outro.
+            if d.acao == "followup" and d.angulo.strip() and (d.respondeu or fups == 0):
                 return {"proxima_acao": "followup", "followups": fups + 1, "angulo": d.angulo}
         if idx + 1 >= len(state["plano"]):
             return {"proxima_acao": "encerrar"}

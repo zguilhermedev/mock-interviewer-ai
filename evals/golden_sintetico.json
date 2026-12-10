@@ -184,6 +184,12 @@
     "correcao": "I've been a backend developer for six years",
     "tipo": "Tempo verbal",
     "explicacao": "Algo que continua até hoje pede present perfect; e falta o artigo a."
+   },
+   {
+    "trecho": "in the last months",
+    "correcao": "in the last few months",
+    "tipo": "Collocation",
+    "explicacao": "Em inglês natural, 'nos últimos meses' é in the last few months (ou over the past few months)."
    }
   ]
  },

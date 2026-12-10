@@ -48,12 +48,13 @@ Ajustes feitos em seguida: o primeiro trecho falado fecha na primeira vírgula (
 - **Golden set:** 36 respostas (6 suas, 30 sintéticas, 11 sem erro) anotadas pelo Claude, e a tela **Golden set** para você conferir.
 - **Evals:** precisão e recall da análise contra o golden set, regras da persona nas falas gravadas, relatório em `data/evals/` e experimento no LangSmith. Detalhes em [evals.md](evals.md).
 
+Validado em 10 dez: a migração carimbou o banco e subiu para a 0002, o banco novo do zero bate com os modelos, o golden set entrou (36 itens) e os evals deram precisão 0,95 e recall 0,87 antes da sua revisão (ver [evals.md](evals.md)).
+
 ## Próximos passos
 
-1. **Você:** `docker compose up -d --build`, depois `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E`. Me avise quando terminar: o log mostra a migração, o golden set importado e o primeiro resultado dos evals.
-2. **Você:** confira o golden set na tela (uns 20 minutos). É estudo também: cada item é uma correção explicada.
-3. **Claude:** com o resultado dos evals, ajustar o prompt da análise até a meta (precisão 0,9, recall 0,7).
-4. **Você:** escolher o provedor de embeddings entre as opções que o Claude levantar; depois, RAG com pgvector.
+1. **Você:** confira o golden set na tela (uns 20 minutos). É estudo também: cada item é uma correção explicada.
+2. **Claude:** depois da sua revisão, rodar os evals de novo e, se cair abaixo da meta, ajustar o prompt da análise.
+3. **Você:** escolher o provedor de embeddings entre as opções que o Claude levantar; depois, RAG com pgvector.
 
 ## Fase 2: ordem combinada em 10 dez
 

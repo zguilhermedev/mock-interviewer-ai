@@ -82,6 +82,7 @@ export function Sessao({ params }: { params: URLSearchParams }) {
   const [avisos, setAvisos] = useState<Aviso[]>([]);
   const [vozLigada, setVozLigada] = useState(comVoz);
   const [menuFim, setMenuFim] = useState(false);
+  const [avaliando, setAvaliando] = useState(false); // a avaliação final leva perto de 1 minuto
   const [erro, setErro] = useState<string | null>(null);
   const [avaliacao, setAvaliacao] = useState<string | null>(null);
   const [texto, setTexto] = useState("");
@@ -152,6 +153,7 @@ export function Sessao({ params }: { params: URLSearchParams }) {
           fila.current.adicionar(m.seq, m.dados, m.mime);
           break;
         case "sua_vez":
+          setAvaliando(false);
           tirarPendente();
           mudarEstado("sua_vez");
           break;
@@ -292,6 +294,7 @@ export function Sessao({ params }: { params: URLSearchParams }) {
 
   const encerrarEAvaliar = () => {
     setMenuFim(false);
+    setAvaliando(true);
     fila.current.interromper();
     mudarEstado("pensando");
     enviar({ tipo: "encerrar" });
@@ -349,7 +352,13 @@ export function Sessao({ params }: { params: URLSearchParams }) {
           </strong>
           {sessaoId && <span className="quieto"> · sessão {sessaoId}</span>}
         </div>
-        <span className={`estado estado-${estado}`}>{falando && estado === "sua_vez" ? `${nomePersona} falando…` : ROTULO[estado]}</span>
+        <span className={`estado estado-${estado}`}>
+          {falando && estado === "sua_vez"
+            ? `${nomePersona} falando…`
+            : avaliando && estado === "pensando"
+              ? "Avaliando a entrevista (cerca de 1 minuto)…"
+              : ROTULO[estado]}
+        </span>
         {emAndamento && (
           <>
             <button className="secundario" onClick={alternarVoz} title="Liga ou desliga a voz da persona nesta sessão">

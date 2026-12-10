@@ -41,6 +41,14 @@ Custa uns centavos: uma chamada do modelo rápido por resposta. O relatório sai
 
 Com `--langsmith`, o golden set vira um dataset no LangSmith (o nome leva um hash do conteúdo: golden set igual, dataset igual) e cada rodada vira um experimento com precisão e recall por resposta, para comparar prompts e modelos lado a lado. Se o LangSmith falhar, o eval roda local e avisa.
 
+## Primeiro resultado (10 dez)
+
+Com as anotações do Claude ainda sem a sua revisão (36 respostas), a análise (gpt-6-luna) teve **precisão 0,95** e **recall 0,87**: 62 erros apontados, 3 falsos positivos, e 1 das 11 respostas corretas recebeu correção. A persona ficou 100% dentro das regras em 35 falas.
+
+Dos 3 falsos positivos, um era falha da anotação ("in the last months" é mesmo pouco natural; entrou no golden set). Os outros dois ("pay the debt", "ask questions to the senior engineers") ficam para você decidir na revisão.
+
+O experimento está no LangSmith, dataset "mock-interviewer golden set …", com precisão e recall por resposta.
+
 ## Ainda não feito
 
 - **Consistência da rubrica:** a mesma transcrição avaliada 5 vezes, com variação máxima de 0,3 ponto. Custa umas 5 avaliações completas por rodada.
