@@ -5,8 +5,8 @@ Cada fase termina quando você confirma o critério numa sessão de teste.
 | Fase | Meta | Status | Entregas | Critério para seguir |
 | --- | --- | --- | --- | --- |
 | 0 · Fundação | 14 dez | concluída em 9 dez | Docker Compose, banco, grafo da entrevista por texto, análise e avaliação, controle de orçamento, interfaces de voz, importador | Uma entrevista por texto salva no banco, com avaliação |
-| 1 · MVP de voz | 28 dez | código pronto em 9 dez; falta o seu teste com voz | Frontend React, push-to-talk, STT e TTS em streaming, relatório de inglês com registro de erros e fluência, revisão diária | 3 entrevistas reais no app, persona falando em até 3,5 s |
-| 2 · Qualidade | 18 jan | — | RAG (currículo, JD, banco de perguntas), golden set e evals no LangSmith, painel de progresso, Alembic | Precisão de detecção de erros de 0,9 no golden set |
+| 1 · MVP de voz | 28 dez | concluída em 10 dez | Frontend React, push-to-talk, STT e TTS em streaming, relatório de inglês com registro de erros e fluência, revisão diária | 3 entrevistas reais no app, persona falando em até 3,5 s |
+| 2 · Qualidade | 18 jan | próxima | RAG (currículo, JD, banco de perguntas), golden set e evals no LangSmith, painel de progresso, Alembic | Precisão de detecção de erros de 0,9 no golden set |
 | 3 · Portfólio | 31 jan | — | Demo pública com perfil fictício, README final, guia de entrevista completo, extras (pronúncia, turnos automáticos) | Link e vídeo da demo no currículo |
 
 ## Resultado da fase 0 (9 dez)
@@ -34,14 +34,19 @@ Levado para a fase 1:
 - Voz da persona: a DeepInfra respondeu 402 (conta sem saldo) e o Kokoro local estava desligado, então a persona ficou só em texto.
 - Ajustes feitos depois: "Só encerrar" (sem avaliação e sem custo), "Recomeçar do zero", voz da persona que liga e desliga no meio da sessão, aviso com o motivo da falha e teste de voz na tela inicial.
 
-## Próximos passos (você)
+## Fase 1 encerrada (10 dez)
 
-1. **Voz da persona:** o Kokoro agora sobe junto com o app (`docker compose up -d --build`). O primeiro `up` baixa a imagem; depois, "Testar a voz de novo" na tela inicial mostra se ficou pronta.
-2. **Validar de novo:** `powershell -ExecutionPolicy Bypass -File scripts\validar.ps1 -E2E`. Me avise quando terminar: eu leio o `data\validacao.log`.
-3. **Três entrevistas por voz** em http://localhost:8010 (Chrome ou Edge; permita o microfone): RH, técnica e final, com 3 ou 4 temas. Para testar sem gastar com a avaliação, use *Encerrar…* → *Só encerrar*; faça pelo menos uma com avaliação para ver o relatório e os cartões.
-4. **Revisão:** abra *Revisão* e faça a fila do dia. Teste uma vez o "Discordo da nota".
-5. **Me conte:** a voz ficou boa? A espera incomodou? O follow-up ainda repetiu pergunta? Algo na tela confundiu?
-6. **Publicar:** `git push -u origin main`.
+As 3 entrevistas por voz foram feitas. Fica em aberto só a mediana da latência (o relatório de cada sessão mostra "Persona começa a falar").
+
+## Fase 2: ordem combinada em 10 dez
+
+Medir antes de mexer: o critério da fase é a precisão na detecção de erros, e toda mudança de prompt precisa de uma base para comparar.
+
+1. **Antes de começar (você):** a mediana da latência de uma sessão por voz; a chave do LangSmith no `.env` com `LANGSMITH_TRACING=true`; 2 ou 3 vagas reais (Java remoto e AI Engineer) para o RAG.
+2. **Preparação (Claude):** migrações com Alembic; termos técnicos do currículo na transcrição (keyterm da Deepgram); follow-up que muda o ângulo quando a resposta foge da pergunta.
+3. **Golden set e evals:** 30 respostas reais com os erros pré-anotados pelo Claude e revisados por você; evals no LangSmith (precisão e recall dos erros, consistência da rubrica, regras da persona, fidelidade da transcrição).
+4. **RAG com pgvector** (o Postgres do projeto já é a imagem com pgvector): você escolhe o provedor de embeddings; currículo, histórias STAR, job descriptions e banco de perguntas.
+5. **Depois:** cadastro de vagas pela tela, painel de progresso, prática fora da entrevista.
 
 ## Teste da fase 1
 
